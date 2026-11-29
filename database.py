@@ -36,7 +36,9 @@ class Database:
 
     def list_campaigns(self) -> list[dict[str, Any]]:
         with self.connect() as db:
-            return [dict(row) for row in db.execute("SELECT * FROM campaigns ORDER BY updated_at DESC")]
+            return [dict(row) for row in db.execute(
+                "SELECT * FROM campaigns ORDER BY updated_at DESC, id DESC"
+            )]
 
     def create_campaign(self, name: str, character: Character, inventory: list[Item], npcs: list[NPC],
                         quests: list[Quest], location: str = "Blackthorn Village") -> int:
@@ -71,10 +73,16 @@ class Database:
             campaign = db.execute("SELECT * FROM campaigns WHERE id = ?", (campaign_id,)).fetchone()
             if not campaign:
                 return None
+
             def rows(table: str) -> list[dict[str, Any]]:
-                return [json.loads(row["data"]) for row in db.execute(f"SELECT data FROM {table} WHERE campaign_id = ?", (campaign_id,))]
+                return [json.loads(row["data"]) for row in db.execute(
+                    f"SELECT data FROM {table} WHERE campaign_id = ?", (campaign_id,)
+                )]
+
             character = db.execute("SELECT data FROM characters WHERE campaign_id = ?", (campaign_id,)).fetchone()
-            messages = [dict(row) for row in db.execute("SELECT role, content FROM messages WHERE campaign_id = ? ORDER BY id", (campaign_id,))]
+            messages = [dict(row) for row in db.execute(
+                "SELECT role, content FROM messages WHERE campaign_id = ? ORDER BY id", (campaign_id,)
+            )]
             return {"campaign": dict(campaign), "character": json.loads(character[0]), "inventory": rows("inventory"),
                     "npcs": rows("npcs"), "quests": rows("quests"), "messages": messages, "events": rows("events")}
 
