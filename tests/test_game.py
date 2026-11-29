@@ -45,3 +45,19 @@ def test_potion_is_not_consumed_at_full_health():
     assert character.hp == character.max_hp
     assert potion.quantity == 2
     assert "already at full health" in result["events"][0]
+
+
+def test_campaign_list_breaks_update_time_ties_by_newer_id(tmp_path: Path):
+    db = Database(tmp_path / "campaign.db")
+    character = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    inventory = default_inventory("Warrior")
+    older_id = db.create_campaign("Older", character, inventory, [], [])
+    newer_id = db.create_campaign("Newer", character, inventory, [], [])
+
+    with db.connect() as connection:
+        connection.execute(
+            "UPDATE campaigns SET updated_at = ? WHERE id IN (?, ?)",
+            ("2026-01-01 00:00:00", older_id, newer_id),
+        )
+
+    assert [campaign["id"] for campaign in db.list_campaigns()] == [newer_id, older_id]
