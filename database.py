@@ -36,7 +36,7 @@ class Database:
 
     def list_campaigns(self) -> list[dict[str, Any]]:
         with self.connect() as db:
-            return [dict(row) for row in db.execute("SELECT * FROM campaigns ORDER BY updated_at DESC")]
+            return [dict(row) for row in db.execute("SELECT * FROM campaigns ORDER BY updated_at DESC, id DESC")]
 
     def create_campaign(self, name: str, character: Character, inventory: list[Item], npcs: list[NPC],
                         quests: list[Quest], location: str = "Blackthorn Village") -> int:
