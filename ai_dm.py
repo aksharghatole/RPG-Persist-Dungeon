@@ -26,6 +26,6 @@ def narrate(state: dict[str, Any], action: str, events: list[str] | None = None)
             {"role": "user", "content": build_ai_context(state, action) + "\nMechanical results: " + json.dumps(events)}])
         payload = json.loads(response.choices[0].message.content or "{}")
         narration = payload.get("narration")
-        return narration if isinstance(narration, str) and narration.strip() else _fallback(action, events, "Blackthorn Village")
+        return narration if isinstance(narration, str) and narration.strip() else _fallback(action, events, state.get("campaign", {}).get("location", "Blackthorn Village"))
     except Exception:
         return _fallback(action, events, state.get("campaign", {}).get("location", "Blackthorn Village"))
