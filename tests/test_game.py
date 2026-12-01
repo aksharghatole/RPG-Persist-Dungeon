@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from database import Database
-from game_engine import ability_modifier, award_xp, default_inventory, resolve_action, starting_character
+from game_engine import ability_modifier, award_xp, default_inventory, resolve_action, resolve_travel, starting_character
 from models import NPC, Quest
 
 
@@ -61,3 +61,28 @@ def test_campaign_list_breaks_update_time_ties_by_newer_id(tmp_path: Path):
         )
 
     assert [campaign["id"] for campaign in db.list_campaigns()] == [newer_id, older_id]
+
+
+def test_authored_travel_updates_location_and_rejects_unconnected_routes():
+    first = resolve_travel("go to the inn", "Blackthorn Village")
+    assert first == {"location": "The Lantern Inn", "moved": True,
+                     "event": "You travel from Blackthorn Village to The Lantern Inn."}
+
+    impossible = resolve_travel("travel to the chapel", "The Lantern Inn")
+    assert impossible is not None
+    assert impossible["location"] == "The Lantern Inn"
+    assert impossible["moved"] is False
+
+    assert resolve_travel("tell me about the inn", "Blackthorn Village") is None
+
+
+def test_authored_travel_location_survives_campaign_reload(tmp_path: Path):
+    db = Database(tmp_path / "campaign.db")
+    character = starting_character("Asha", "Human", "Rogue", "Thief")
+    inventory = default_inventory("Rogue")
+    campaign_id = db.create_campaign("Ashen Test", character, inventory, [], [])
+    travel = resolve_travel("travel to the gate", "Blackthorn Village")
+    assert travel is not None and travel["moved"]
+    db.save(campaign_id, character, inventory, [], [], travel["location"], travel["event"])
+    loaded = db.load(campaign_id)
+    assert loaded["campaign"]["location"] == "The Old Gate"

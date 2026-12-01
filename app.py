@@ -1,3 +1,4 @@
+import html
 import os
 
 import streamlit as st
@@ -5,7 +6,7 @@ from dotenv import load_dotenv
 
 from ai_dm import narrate
 from database import Database
-from game_engine import award_xp, default_inventory, resolve_action, starting_character, xp_to_next_level
+from game_engine import award_xp, default_inventory, resolve_action, resolve_travel, starting_character, xp_to_next_level
 from models import Character, Item, NPC, Quest
 from utils.helpers import hp_bar
 
@@ -174,7 +175,8 @@ def landing_screen() -> None:
 def chat_screen() -> None:
     show_sidebar()
     state = st.session_state.state
-    st.markdown('<div class="eyebrow">BLACKTHORN VILLAGE</div>', unsafe_allow_html=True)
+    location_label = html.escape(str(state["campaign"]["location"]).upper())
+    st.markdown(f'<div class="eyebrow">{location_label}</div>', unsafe_allow_html=True)
     st.title("The road into darkness")
     for message in state["messages"]:
         role = "assistant" if message["role"] == "assistant" else "user"
@@ -188,19 +190,26 @@ def chat_screen() -> None:
         action = action.strip()
         add_message("user", action)
         if not command(action.lower()):
-            character = Character.from_dict(state["character"])
-            result = resolve_action(action, character, [Item(**item) for item in state["inventory"]])
-            state["character"] = character.to_dict()
-            state["inventory"] = [item.__dict__ for item in result["inventory"]]
-            for event in result["events"]:
-                add_message("system", event)
-            if result.get("xp_awarded"):
-                for level_event in award_xp(character, result["xp_awarded"]):
-                    add_message("system", level_event)
+            travel = resolve_travel(action, state["campaign"]["location"])
+            if travel is not None:
+                state["campaign"]["location"] = travel["location"]
+                add_message("system", travel["event"])
+                add_message("assistant", travel["event"])
+                persist("Player travel: " + action)
+            else:
+                character = Character.from_dict(state["character"])
+                result = resolve_action(action, character, [Item(**item) for item in state["inventory"]])
                 state["character"] = character.to_dict()
-            response = narrate(state, action, result["events"])
-            add_message("assistant", response)
-            persist("Player action: " + action)
+                state["inventory"] = [item.__dict__ for item in result["inventory"]]
+                for event in result["events"]:
+                    add_message("system", event)
+                if result.get("xp_awarded"):
+                    for level_event in award_xp(character, result["xp_awarded"]):
+                        add_message("system", level_event)
+                    state["character"] = character.to_dict()
+                response = narrate(state, action, result["events"])
+                add_message("assistant", response)
+                persist("Player action: " + action)
         st.rerun()
 
 
