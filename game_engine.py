@@ -17,6 +17,11 @@ LOCATION_ROUTES = {
 }
 
 
+def available_routes(current_location: str) -> list[str]:
+    """Return authored destinations reachable from the current location."""
+    return list(LOCATION_ROUTES.get(current_location, {}).values())
+
+
 def resolve_travel(action: str, current_location: str) -> dict[str, Any] | None:
     """Resolve explicit travel against the authored route graph; narration cannot move players."""
     lowered = action.strip().lower()
