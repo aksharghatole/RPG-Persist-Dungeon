@@ -7,6 +7,33 @@ from typing import Any
 from models import Character, Enemy, Item
 
 
+LOCATION_ROUTES = {
+    "Blackthorn Village": {"gate": "The Old Gate", "inn": "The Lantern Inn", "chapel": "The Chapel"},
+    "The Old Gate": {"village": "Blackthorn Village", "road": "The Ashen Road"},
+    "The Lantern Inn": {"village": "Blackthorn Village"},
+    "The Chapel": {"village": "Blackthorn Village"},
+    "The Ashen Road": {"gate": "The Old Gate", "shrine": "The Wayside Shrine"},
+    "The Wayside Shrine": {"road": "The Ashen Road"},
+}
+
+
+def resolve_travel(action: str, current_location: str) -> dict[str, Any] | None:
+    """Resolve explicit travel against the authored route graph; narration cannot move players."""
+    lowered = action.strip().lower()
+    if not any(phrase in lowered for phrase in ("go to", "travel to", "head to", "walk to", "enter ")):
+        return None
+    routes = LOCATION_ROUTES.get(current_location)
+    if routes is None:
+        return {"location": current_location, "moved": False,
+                "event": "No mapped routes are available from this location."}
+    destination = next((value for alias, value in routes.items() if alias in lowered), None)
+    if destination is None:
+        options = ", ".join(routes.values())
+        return {"location": current_location, "moved": False,
+                "event": f"No matching route from {current_location}. Available routes: {options}."}
+    return {"location": destination, "moved": True, "event": f"You travel from {current_location} to {destination}."}
+
+
 def roll_dice(sides: int, count: int = 1) -> int:
     if sides not in (4, 6, 8, 10, 12, 20) or count < 1:
         raise ValueError("Unsupported dice configuration")
