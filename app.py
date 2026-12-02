@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 from ai_dm import narrate
 from database import Database
-from game_engine import award_xp, default_inventory, resolve_action, resolve_travel, starting_character, xp_to_next_level
+from game_engine import award_xp, available_routes, default_inventory, resolve_action, resolve_travel, starting_character, xp_to_next_level
 from models import Character, Item, NPC, Quest
 from utils.helpers import hp_bar
 
@@ -115,8 +115,13 @@ def command(action: str) -> bool:
         add_message("system", "Quests: " + "; ".join(f"{quest['name']} ({quest['status']})" for quest in st.session_state.state["quests"]))
     elif action == "/location":
         add_message("system", "Current location: " + st.session_state.state["campaign"]["location"])
+    elif action == "/routes":
+        location = st.session_state.state["campaign"]["location"]
+        routes = available_routes(location)
+        message = "Available routes from " + location + ": " + ", ".join(routes) if routes else "No mapped routes from " + location + "."
+        add_message("system", message)
     elif action == "/help":
-        add_message("system", "Commands: /inventory, /stats, /quests, /location, /save, /help")
+        add_message("system", "Commands: /inventory, /stats, /quests, /location, /routes, /save, /help")
     elif action == "/save":
         persist()
         add_message("system", "Campaign saved.")
