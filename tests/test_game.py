@@ -86,3 +86,26 @@ def test_authored_travel_location_survives_campaign_reload(tmp_path: Path):
     db.save(campaign_id, character, inventory, [], [], travel["location"], travel["event"])
     loaded = db.load(campaign_id)
     assert loaded["campaign"]["location"] == "The Old Gate"
+
+
+
+def test_travel_targets_the_destination_after_an_intermediate_landmark():
+    result = resolve_travel(
+        "go through the gate to the inn",
+        "Blackthorn Village",
+    )
+
+    assert result is not None
+    assert result["location"] == "The Lantern Inn"
+    assert result["moved"] is True
+
+
+def test_travel_uses_the_first_reachable_destination_in_the_target_phrase():
+    result = resolve_travel(
+        "go to the inn through the gate",
+        "Blackthorn Village",
+    )
+
+    assert result is not None
+    assert result["location"] == "The Lantern Inn"
+    assert result["moved"] is True
