@@ -15,3 +15,10 @@ def test_available_routes_follow_current_location():
 
 def test_unknown_location_has_no_authored_routes():
     assert available_routes("Unmapped Ruins") == []
+
+
+def test_travel_requires_a_complete_route_alias():
+    from game_engine import resolve_travel
+
+    assert resolve_travel("go to gatehouse", "Blackthorn Village")["moved"] is False
+    assert resolve_travel("go to gate", "Blackthorn Village")["location"] == "The Old Gate"
