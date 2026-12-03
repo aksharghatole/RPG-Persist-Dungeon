@@ -31,7 +31,7 @@ def resolve_travel(action: str, current_location: str) -> dict[str, Any] | None:
     if routes is None:
         return {"location": current_location, "moved": False,
                 "event": "No mapped routes are available from this location."}
-    destination = next((value for alias, value in routes.items() if re.search(rf"(?<!\\w){re.escape(alias)}(?!\\w)", lowered)), None)
+    destination = next((value for alias, value in routes.items() if re.search(rf"\b{re.escape(alias)}\b", lowered)), None)
     if destination is None:
         options = ", ".join(routes.values())
         return {"location": current_location, "moved": False,
