@@ -25,7 +25,7 @@ def available_routes(current_location: str) -> list[str]:
 def resolve_travel(action: str, current_location: str) -> dict[str, Any] | None:
     """Resolve explicit travel against the authored route graph; narration cannot move players."""
     lowered = action.strip().lower()
-    if not any(phrase in lowered for phrase in ("go to", "travel to", "head to", "walk to", "enter ")):
+    if not re.search(r"\b(?:go|travel|head|walk)\b.*\b(?:to|into)\b|\benter\s+", lowered):
         return None
     routes = LOCATION_ROUTES.get(current_location)
     if routes is None:
