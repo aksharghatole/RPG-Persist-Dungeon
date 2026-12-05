@@ -13,7 +13,7 @@ AI Dungeon Master is a local, chat-based fantasy RPG set in **The Ashen Kingdom*
 - Bounded AI context with recent conversation and relevant world state
 - OpenAI-compatible provider with a useful no-key local fallback
 - Campaign create, load, save, and delete
-- `/inventory`, `/stats`, `/quests`, `/location`, `/routes`, `/save`, and `/help` commands
+- `/inventory`, `/stats`, `/quests`, `/location`, `/look`, `/routes`, `/save`, and `/help` commands; clear phrases such as `look around`, `inspect surroundings`, and `what do I see?` also show the authored description without changing location
 
 ## Architecture
 

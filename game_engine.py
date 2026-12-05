@@ -32,6 +32,17 @@ def describe_location(location: str) -> str:
     return LOCATION_DESCRIPTIONS.get(location, "You see no familiar landmarks here.")
 
 
+def resolve_inspection(action: str, current_location: str) -> dict[str, str] | None:
+    """Resolve only clear inspection phrases; leave open-ended actions to the DM."""
+    phrase = re.sub(r"[.!?]+$", "", " ".join(action.strip().casefold().split())).strip()
+    if phrase not in {"look around", "inspect surroundings", "what do i see"}:
+        return None
+    return {
+        "location": current_location,
+        "description": describe_location(current_location),
+    }
+
+
 def available_routes(current_location: str) -> list[str]:
     """Return authored destinations reachable from the current location."""
     return list(LOCATION_ROUTES.get(current_location, {}).values())
