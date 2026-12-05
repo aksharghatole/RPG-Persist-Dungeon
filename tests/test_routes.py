@@ -1,4 +1,4 @@
-from game_engine import available_routes
+from game_engine import available_routes, describe_location
 
 
 def test_available_routes_follow_current_location():
@@ -36,3 +36,9 @@ def test_unresolved_action_requests_clarification_without_calling_provider(monke
     assert response.startswith("At The Lantern Inn, I couldn't resolve")
     assert "nothing changes yet" in response
     assert "Try describing a specific approach" in response
+
+
+def test_location_inspection_is_authored_and_unknown_places_stay_generic():
+    assert "black carvings" in describe_location("The Old Gate").lower()
+    assert "blue cloth" in describe_location("The Wayside Shrine").lower()
+    assert describe_location("Unmapped Ruins") == "You see no familiar landmarks here."

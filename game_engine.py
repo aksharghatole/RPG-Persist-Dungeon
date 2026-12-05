@@ -17,6 +17,21 @@ LOCATION_ROUTES = {
 }
 
 
+LOCATION_DESCRIPTIONS = {
+    "Blackthorn Village": "Rain-dark cottages cluster around a cold square. The Old Gate, Lantern Inn, and Chapel are marked on the muddy lanes.",
+    "The Old Gate": "The gate's black carvings hold rainwater. Beyond it, the Ashen Road disappears into low mist.",
+    "The Lantern Inn": "A single amber lamp burns over the inn door. Wet bootprints lead inside, then stop beside the hearth.",
+    "The Chapel": "The chapel bell hangs still. Fresh scratches mark the sealed lower door, and ash gathers on its stone step.",
+    "The Ashen Road": "Grey ash drifts across the ruts. A broken milestone points back toward the Old Gate and onward to the Wayside Shrine.",
+    "The Wayside Shrine": "A weather-worn shrine stands beside the road. Its offering bowl is empty, but a strip of blue cloth is caught beneath it.",
+}
+
+
+def describe_location(location: str) -> str:
+    """Return authored, deterministic detail for a mapped campaign location."""
+    return LOCATION_DESCRIPTIONS.get(location, "You see no familiar landmarks here.")
+
+
 def available_routes(current_location: str) -> list[str]:
     """Return authored destinations reachable from the current location."""
     return list(LOCATION_ROUTES.get(current_location, {}).values())
