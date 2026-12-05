@@ -25,19 +25,31 @@ def available_routes(current_location: str) -> list[str]:
 def resolve_travel(action: str, current_location: str) -> dict[str, Any] | None:
     """Resolve explicit travel against the authored route graph; narration cannot move players."""
     lowered = action.strip().lower()
-    if not any(phrase in lowered for phrase in ("go to", "travel to", "head to", "walk to", "enter ")):
+    if not re.search(r"\b(?:go|travel|head|walk)\b.*\b(?:to|into)\b|\benter\s+", lowered):
         return None
     routes = LOCATION_ROUTES.get(current_location)
     if routes is None:
         return {"location": current_location, "moved": False,
                 "event": "No mapped routes are available from this location."}
-    destination = next((value for alias, value in routes.items() if re.search(rf"\b{re.escape(alias)}\b", lowered)), None)
+
+    # Ignore landmarks mentioned before the final travel connector, then choose the
+    # first reachable destination named by the player in that target phrase.
+    target_match = re.search(
+        r"\b(?:go|travel|head|walk)\b.*\b(?:to|into)\b(.*)$|\benter\s+(.*)$",
+        lowered,
+    )
+    target = next((part for part in target_match.groups() if part is not None), lowered) if target_match else lowered
+    matches = [
+        (match.start(), destination)
+        for alias, destination in routes.items()
+        for match in re.finditer(rf"\b{re.escape(alias)}\b", target)
+    ]
+    destination = min(matches, key=lambda item: item[0])[1] if matches else None
     if destination is None:
         options = ", ".join(routes.values())
         return {"location": current_location, "moved": False,
                 "event": f"No matching route from {current_location}. Available routes: {options}."}
     return {"location": destination, "moved": True, "event": f"You travel from {current_location} to {destination}."}
-
 
 def roll_dice(sides: int, count: int = 1) -> int:
     if sides not in (4, 6, 8, 10, 12, 20) or count < 1:
