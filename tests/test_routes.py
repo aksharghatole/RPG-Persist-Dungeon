@@ -1,4 +1,4 @@
-from game_engine import available_routes, describe_location
+from game_engine import available_routes, describe_location, resolve_inspection
 
 
 def test_available_routes_follow_current_location():
@@ -42,3 +42,17 @@ def test_location_inspection_is_authored_and_unknown_places_stay_generic():
     assert "black carvings" in describe_location("The Old Gate").lower()
     assert "blue cloth" in describe_location("The Wayside Shrine").lower()
     assert describe_location("Unmapped Ruins") == "You see no familiar landmarks here."
+
+
+def test_clear_natural_language_inspection_uses_current_location_without_moving():
+    result = resolve_inspection("  What do I see?  ".rstrip("?"), "The Lantern Inn")
+
+    assert result == {
+        "location": "The Lantern Inn",
+        "description": describe_location("The Lantern Inn"),
+    }
+    assert resolve_inspection("look around", "The Old Gate")["location"] == "The Old Gate"
+
+
+def test_ambiguous_inspection_phrases_are_left_for_the_dm():
+    assert resolve_inspection("look at the locked door", "The Chapel") is None
