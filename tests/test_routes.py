@@ -45,7 +45,7 @@ def test_location_inspection_is_authored_and_unknown_places_stay_generic():
 
 
 def test_clear_natural_language_inspection_uses_current_location_without_moving():
-    result = resolve_inspection("  What do I see?  ".rstrip("?"), "The Lantern Inn")
+    result = resolve_inspection("  What do I see?  ", "The Lantern Inn")
 
     assert result == {
         "location": "The Lantern Inn",
