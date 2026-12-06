@@ -35,7 +35,7 @@ def describe_location(location: str) -> str:
 def resolve_inspection(action: str, current_location: str) -> dict[str, str] | None:
     """Resolve only clear inspection phrases; leave open-ended actions to the DM."""
     phrase = re.sub(r"[.!?]+$", "", " ".join(action.strip().casefold().split())).strip()
-    if phrase not in {"look around", "inspect surroundings", "what do i see"}:
+    if phrase not in {"look around", "inspect surroundings", "what do i see", "where am i"}:
         return None
     return {
         "location": current_location,
