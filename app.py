@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 from ai_dm import narrate
 from database import Database
-from game_engine import award_xp, available_routes, describe_location, default_inventory, resolve_action, resolve_travel, starting_character, xp_to_next_level
+from game_engine import award_xp, available_routes, describe_location, default_inventory, resolve_action, resolve_inspection, resolve_travel, starting_character, xp_to_next_level
 from models import Character, Item, NPC, Quest
 from utils.helpers import hp_bar
 
@@ -197,7 +197,10 @@ def chat_screen() -> None:
     if action and action.strip():
         action = action.strip()
         add_message("user", action)
-        if not command(action.lower()):
+        inspection = resolve_inspection(action, state["campaign"]["location"])
+        if inspection is not None:
+            add_message("system", inspection["location"] + ": " + inspection["description"])
+        elif not command(action.lower()):
             travel = resolve_travel(action, state["campaign"]["location"])
             if travel is not None:
                 state["campaign"]["location"] = travel["location"]
