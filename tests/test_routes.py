@@ -52,6 +52,10 @@ def test_clear_natural_language_inspection_uses_current_location_without_moving(
         "description": describe_location("The Lantern Inn"),
     }
     assert resolve_inspection("look around", "The Old Gate")["location"] == "The Old Gate"
+    assert resolve_inspection("Where am I?", "The Chapel") == {
+        "location": "The Chapel",
+        "description": describe_location("The Chapel"),
+    }
 
 
 def test_ambiguous_inspection_phrases_are_left_for_the_dm():
