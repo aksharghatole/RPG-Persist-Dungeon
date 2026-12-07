@@ -66,7 +66,7 @@ def test_natural_language_route_questions_list_only_reachable_destinations():
         "Available routes from Blackthorn Village: The Old Gate, The Lantern Inn, The Chapel"
     )
     assert resolve_route_inspection("show routes", "The Wayside Shrine") == (
-        "Available routes from The Wayside Shrine: The Ashen Road."
+        "Available routes from The Wayside Shrine: The Ashen Road"
     )
     assert resolve_route_inspection("where can I go", "Unmapped Ruins") == "No mapped routes from Unmapped Ruins."
     assert resolve_route_inspection("what should I do?", "Blackthorn Village") is None
