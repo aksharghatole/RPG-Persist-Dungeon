@@ -63,7 +63,7 @@ def test_ambiguous_inspection_phrases_are_left_for_the_dm():
 
 def test_natural_language_route_questions_list_only_reachable_destinations():
     assert resolve_route_inspection("Where can I go?", "Blackthorn Village") == (
-        "Available routes from Blackthorn Village: The Old Gate, The Lantern Inn, The Chapel."
+        "Available routes from Blackthorn Village: The Old Gate, The Lantern Inn, The Chapel"
     )
     assert resolve_route_inspection("show routes", "The Wayside Shrine") == (
         "Available routes from The Wayside Shrine: The Ashen Road."
