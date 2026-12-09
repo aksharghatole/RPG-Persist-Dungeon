@@ -1,4 +1,4 @@
-from game_engine import available_routes, describe_location, resolve_inspection
+from game_engine import available_routes, describe_location, resolve_inspection, resolve_route_inspection
 
 
 def test_available_routes_follow_current_location():
@@ -60,3 +60,13 @@ def test_clear_natural_language_inspection_uses_current_location_without_moving(
 
 def test_ambiguous_inspection_phrases_are_left_for_the_dm():
     assert resolve_inspection("look at the locked door", "The Chapel") is None
+
+def test_natural_language_route_questions_list_only_reachable_destinations():
+    assert resolve_route_inspection("Where can I go?", "Blackthorn Village") == (
+        "Available routes from Blackthorn Village: The Old Gate, The Lantern Inn, The Chapel"
+    )
+    assert resolve_route_inspection("show routes", "The Wayside Shrine") == (
+        "Available routes from The Wayside Shrine: The Ashen Road"
+    )
+    assert resolve_route_inspection("where can I go", "Unmapped Ruins") == "No mapped routes from Unmapped Ruins."
+    assert resolve_route_inspection("what should I do?", "Blackthorn Village") is None

@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 from ai_dm import narrate
 from database import Database
-from game_engine import award_xp, available_routes, describe_location, default_inventory, resolve_action, resolve_inspection, resolve_travel, starting_character, xp_to_next_level
+from game_engine import award_xp, available_routes, describe_location, default_inventory, resolve_action, resolve_inspection, resolve_route_inspection, resolve_travel, starting_character, xp_to_next_level
 from models import Character, Item, NPC, Quest
 from utils.helpers import hp_bar
 
@@ -106,6 +106,10 @@ def add_message(role: str, content: str) -> None:
 
 
 def command(action: str) -> bool:
+    route_inspection = resolve_route_inspection(action, st.session_state.state["campaign"]["location"])
+    if route_inspection is not None:
+        add_message("system", route_inspection)
+        return True
     if action == "/inventory":
         add_message("system", "Inventory: " + ", ".join(f"{item['name']} x{item['quantity']}" for item in st.session_state.state["inventory"] if item["quantity"] > 0))
     elif action == "/stats":

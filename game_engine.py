@@ -48,6 +48,22 @@ def available_routes(current_location: str) -> list[str]:
     return list(LOCATION_ROUTES.get(current_location, {}).values())
 
 
+def resolve_route_inspection(action: str, current_location: str) -> str | None:
+    """Resolve explicit route questions without asking the narrator to invent paths."""
+    phrase = re.sub(r"[.!?]+$", "", " ".join(action.strip().casefold().split())).strip()
+    if phrase not in {
+        "where can i go",
+        "what routes are available",
+        "what routes are here",
+        "show routes",
+        "what paths are available",
+    }:
+        return None
+    routes = available_routes(current_location)
+    if not routes:
+        return f"No mapped routes from {current_location}."
+    return f"Available routes from {current_location}: " + ", ".join(routes)
+
 def resolve_travel(action: str, current_location: str) -> dict[str, Any] | None:
     """Resolve explicit travel against the authored route graph; narration cannot move players."""
     lowered = action.strip().lower()
