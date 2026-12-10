@@ -67,6 +67,8 @@ def resolve_route_inspection(action: str, current_location: str) -> str | None:
 def resolve_travel(action: str, current_location: str) -> dict[str, Any] | None:
     """Resolve explicit travel against the authored route graph; narration cannot move players."""
     lowered = action.strip().lower()
+    if re.search(r"\b(?:do not|don't|never)\s+(?:want to\s+)?(?:go|travel|head|walk|enter)\b", lowered):
+        return None
     if not re.search(r"\b(?:go|travel|head|walk)\b.*\b(?:to|into)\b|\benter\s+", lowered):
         return None
     routes = LOCATION_ROUTES.get(current_location)
