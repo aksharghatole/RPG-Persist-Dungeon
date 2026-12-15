@@ -1,0 +1,17 @@
+from game_engine import resolve_travel
+
+
+def test_negated_travel_phrases_do_not_move_the_character():
+    for action in (
+        "Don't go to the chapel",
+        "I do not want to travel to the inn",
+        "Never enter the old gate",
+    ):
+        assert resolve_travel(action, "Blackthorn Village") is None
+
+
+def test_positive_travel_intent_still_resolves():
+    result = resolve_travel("Go to the chapel", "Blackthorn Village")
+    assert result is not None
+    assert result["moved"] is True
+    assert result["location"] == "The Chapel"
