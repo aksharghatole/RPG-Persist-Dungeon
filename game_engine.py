@@ -203,7 +203,7 @@ def resolve_action(action: str, character: Character, inventory: list[Item], ene
         result["events"].append(f"Escape check: {roll} vs 12. " + ("You escape." if roll >= 12 else "You fail to get away."))
         return result
     if any(word in lowered for word in ("drink", "use", "consume")) and "potion" in lowered:
-        potion = next((item for item in inventory if "potion" in item.name.lower() and item.quantity > 0), None)
+        potion = next((item for item in inventory if item.name.strip().casefold() == "health potion" and item.item_type.casefold() == "consumable" and item.quantity > 0), None)
         if potion and character.hp < character.max_hp:
             healed = min(10, character.max_hp - character.hp)
             character.hp += healed
