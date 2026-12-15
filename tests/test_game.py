@@ -109,3 +109,18 @@ def test_travel_uses_the_first_reachable_destination_in_the_target_phrase():
     assert result is not None
     assert result["location"] == "The Lantern Inn"
     assert result["moved"] is True
+
+
+def test_defeated_enemy_only_awards_xp_once(monkeypatch):
+    from models import Enemy
+    monkeypatch.setattr("game_engine.roll_d20", lambda: 20)
+    monkeypatch.setattr("game_engine.parse_damage", lambda _: 8)
+    character = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    inventory = default_inventory("Warrior")
+    enemy = Enemy("Ash Wraith", 1, 10, 2, 10)
+    first = resolve_action("attack", character, inventory, enemy)
+    assert first["xp_awarded"] == 100
+    assert enemy.hp == 0
+    second = resolve_action("attack", character, inventory, enemy)
+    assert "xp_awarded" not in second
+    assert "already defeated" in second["events"][0]
