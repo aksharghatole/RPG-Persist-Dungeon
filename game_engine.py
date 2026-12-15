@@ -89,7 +89,7 @@ def resolve_travel(action: str, current_location: str) -> dict[str, Any] | None:
         for match in re.finditer(rf"\b{re.escape(alias)}\b", target)
     ]
     destinations = {destination for _, destination in matches}
-    if len(destinations) > 1:
+    if len(destinations) > 1 and re.search(r"\b(?:or|and)\b", target):
         return {"location": current_location, "moved": False,
                 "event": "Choose one destination: " + ", ".join(sorted(destinations)) + "."}
     destination = min(matches, key=lambda item: item[0])[1] if matches else None
