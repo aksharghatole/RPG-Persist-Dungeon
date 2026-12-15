@@ -124,3 +124,19 @@ def test_defeated_enemy_only_awards_xp_once(monkeypatch):
     second = resolve_action("attack", character, inventory, enemy)
     assert "xp_awarded" not in second
     assert "already defeated" in second["events"][0]
+
+
+def test_healing_does_not_consume_unrelated_potions():
+    from models import Item
+    character = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    character.hp -= 10
+    inventory = [Item("Poison Potion", "Not medicine.", 1, "Consumable"),
+                 Item("Health Potion", "Quest replica.", 1, "Quest Item")]
+    result = resolve_action("drink health potion", character, inventory)
+    assert character.hp == character.max_hp - 10
+    assert all(item.quantity == 1 for item in inventory)
+    assert "no health potion" in result["events"][0]
+    inventory.extend(default_inventory("Warrior"))
+    resolve_action("drink health potion", character, inventory)
+    assert character.hp == character.max_hp
+    assert inventory[3].quantity == 1
