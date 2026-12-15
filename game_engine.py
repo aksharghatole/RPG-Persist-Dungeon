@@ -180,6 +180,9 @@ def resolve_action(action: str, character: Character, inventory: list[Item], ene
     result: dict[str, Any] = {"events": [], "enemy": enemy, "inventory": inventory, "character": character}
     lowered = action.lower()
     if enemy and any(word in lowered for word in ("attack", "strike", "hit", "swing", "fireball")):
+        if enemy.hp <= 0:
+            result["events"].append(f"{enemy.name} is already defeated.")
+            return result
         weapon = next((item for item in inventory if item.item_type.lower() == "weapon"), None)
         attack_roll = roll_d20()
         modifier = ability_modifier(character.strength if weapon and weapon.name != "Spellbook" else character.intelligence)
