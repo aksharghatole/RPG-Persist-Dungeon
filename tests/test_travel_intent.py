@@ -15,3 +15,10 @@ def test_positive_travel_intent_still_resolves():
     assert result is not None
     assert result["moved"] is True
     assert result["location"] == "The Chapel"
+
+
+def test_explicit_destination_alternatives_require_clarification():
+    result = resolve_travel("Go to the inn or chapel", "Blackthorn Village")
+    assert result["moved"] is False
+    assert result["location"] == "Blackthorn Village"
+    assert "Choose one destination" in result["event"]
