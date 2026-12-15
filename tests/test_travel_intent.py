@@ -27,3 +27,8 @@ def test_explicit_destination_alternatives_require_clarification():
 def test_travel_questions_do_not_move_the_character():
     for action in ("Can I go to the inn?", "Should we enter the chapel?", "How do I travel to the gate?"):
         assert resolve_travel(action, "Blackthorn Village") is None
+
+
+def test_hypothetical_and_typographic_negation_do_not_move():
+    for action in ("What if I go to the inn?", "If I enter the chapel, what happens?", "Suppose I walk to the gate", "Don’t go to the inn"):
+        assert resolve_travel(action, "Blackthorn Village") is None
