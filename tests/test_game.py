@@ -140,3 +140,15 @@ def test_healing_does_not_consume_unrelated_potions():
     resolve_action("drink health potion", character, inventory)
     assert character.hp == character.max_hp
     assert inventory[3].quantity == 1
+
+
+def test_combat_ignores_depleted_weapons(monkeypatch):
+    from models import Enemy
+    character = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    inventory = default_inventory("Warrior")
+    inventory[0].quantity = 0
+    damage_dice = []
+    monkeypatch.setattr("game_engine.roll_d20", lambda: 20)
+    monkeypatch.setattr("game_engine.parse_damage", lambda dice: damage_dice.append(dice) or 1)
+    resolve_action("attack", character, inventory, Enemy("Ash Wraith", 10, 10, 2, 10))
+    assert damage_dice == ["1d6"]
