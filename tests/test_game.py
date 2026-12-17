@@ -165,3 +165,21 @@ def test_unarmed_attack_uses_strength_not_intelligence(monkeypatch):
     result = resolve_action("attack", character, [], enemy)
     assert "10 +4 = 14" in result["events"][0]
     assert enemy.hp == 4
+
+
+def test_negated_actions_and_unrelated_words_do_not_attack(monkeypatch):
+    from models import Enemy
+    character = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    character.hp -= 5
+    inventory = default_inventory("Warrior")
+    enemy = Enemy("Ash Wraith", 10, 10, 2, 10)
+
+    def unexpected_roll():
+        raise AssertionError("No roll expected")
+
+    monkeypatch.setattr("game_engine.roll_d20", unexpected_roll)
+    for action in ("Don't attack", "Do not strike", "Never flee", "I admire the white wall", "Don’t drink a health potion"):
+        resolve_action(action, character, inventory, enemy)
+    assert enemy.hp == 10
+    assert inventory[1].quantity == 2
+    assert character.hp == character.max_hp - 5
