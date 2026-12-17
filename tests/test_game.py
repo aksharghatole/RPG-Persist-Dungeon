@@ -152,3 +152,16 @@ def test_combat_ignores_depleted_weapons(monkeypatch):
     monkeypatch.setattr("game_engine.parse_damage", lambda dice: damage_dice.append(dice) or 1)
     resolve_action("attack", character, inventory, Enemy("Ash Wraith", 10, 10, 2, 10))
     assert damage_dice == ["1d6"]
+
+
+def test_unarmed_attack_uses_strength_not_intelligence(monkeypatch):
+    from models import Enemy
+    character = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    character.strength = 18
+    character.intelligence = 8
+    monkeypatch.setattr("game_engine.roll_d20", lambda: 10)
+    monkeypatch.setattr("game_engine.parse_damage", lambda _: 2)
+    enemy = Enemy("Ash Wraith", 10, 10, 2, 10)
+    result = resolve_action("attack", character, [], enemy)
+    assert "10 +4 = 14" in result["events"][0]
+    assert enemy.hp == 4
