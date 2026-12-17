@@ -183,7 +183,7 @@ def resolve_action(action: str, character: Character, inventory: list[Item], ene
         if enemy.hp <= 0:
             result["events"].append(f"{enemy.name} is already defeated.")
             return result
-        weapon = next((item for item in inventory if item.item_type.lower() == "weapon"), None)
+        weapon = next((item for item in inventory if item.item_type.lower() == "weapon" and item.quantity > 0), None)
         attack_roll = roll_d20()
         modifier = ability_modifier(character.strength if weapon and weapon.name != "Spellbook" else character.intelligence)
         total = attack_roll + modifier
