@@ -178,8 +178,10 @@ def ability_for_action(action: str) -> tuple[str, str] | None:
 
 def resolve_action(action: str, character: Character, inventory: list[Item], enemy: Enemy | None = None) -> dict[str, Any]:
     result: dict[str, Any] = {"events": [], "enemy": enemy, "inventory": inventory, "character": character}
-    lowered = action.lower()
-    if enemy and any(word in lowered for word in ("attack", "strike", "hit", "swing", "fireball")):
+    lowered = action.lower().replace("’", "'")
+    if re.search(r"\b(?:do not|don't|never)\s+(?:attack|strike|hit|swing|cast|drink|use|consume|run|flee|escape)\b", lowered):
+        return result
+    if enemy and re.search(r"\b(?:attack|strike|hit|swing|fireball)\b", lowered):
         if enemy.hp <= 0:
             result["events"].append(f"{enemy.name} is already defeated.")
             return result
