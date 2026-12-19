@@ -38,3 +38,23 @@ def add_memory(state: dict[str, Any], text: str) -> None:
 
 def update_memory(state: dict[str, Any], text: str) -> None:
     add_memory(state, text)
+
+
+def campaign_recap(state: dict[str, Any]) -> str:
+    """Summarize persisted, player-visible information without using a narrator."""
+    location = state.get("campaign", {}).get("location")
+    lines = ["Campaign journal", f"Current location: {location or 'Not recorded'}"]
+    quests = [quest for quest in state.get("quests", [])
+              if quest.get("status") in ("Active", "Mystery", "Completed")]
+    lines.append("Known quests:")
+    lines.extend(f"- {quest.get('name', 'Unnamed')[:100]} ({quest['status']})" for quest in quests[:8])
+    if not quests:
+        lines.append("- No known quests.")
+    events = [event["text"] for event in state.get("events", [])
+              if isinstance(event.get("text"), str) and event["text"].strip()]
+    lines.append("Recent logged actions:")
+    lines.extend(f"- {event[:180]}" for event in events[-5:])
+    if not events:
+        lines.append("- No actions recorded yet.")
+    lines.append("Next actions: /look to inspect your surroundings; /routes to check mapped travel.")
+    return "\n".join(lines)
