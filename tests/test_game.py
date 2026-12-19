@@ -178,7 +178,7 @@ def test_negated_actions_and_unrelated_words_do_not_attack(monkeypatch):
         raise AssertionError("No roll expected")
 
     monkeypatch.setattr("game_engine.roll_d20", unexpected_roll)
-    for action in ("Don't attack", "Do not strike", "Never flee", "I admire the white wall", "Don’t drink a health potion", "I see a trunk", "I inspect the fleet", "I refuse the potion", "I see a potionhouse"):
+    for action in ("Don't attack", "Do not strike", "Never flee", "I admire the white wall", "Don’t drink a health potion", "I see a trunk", "I admire the fleet", "I refuse the potion", "I see a potionhouse"):
         resolve_action(action, character, inventory, enemy)
     assert enemy.hp == 10
     assert inventory[1].quantity == 2
