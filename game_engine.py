@@ -87,6 +87,10 @@ def resolve_travel(action: str, current_location: str) -> dict[str, Any] | None:
         lowered,
     )
     target = next((part for part in target_match.groups() if part is not None), lowered) if target_match else lowered
+    # A negated or conditional target is not an authoritative travel instruction.
+    if re.search(r"\b(?:not|never|unless|if|except|instead of|rather than)\b", target):
+        return {"location": current_location, "moved": False,
+                "event": "Please choose one explicit destination without conditions."}
     matches = [
         (match.start(), destination)
         for alias, destination in routes.items()
