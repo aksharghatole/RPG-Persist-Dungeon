@@ -1,0 +1,36 @@
+from database import Database
+from game_engine import default_inventory, starting_character
+from memory import campaign_recap
+from models import Quest
+
+
+def test_recap_excludes_unknown_quests_and_bounds_history():
+    state = {
+        "campaign": {"location": "The Lantern Inn"},
+        "quests": [{"name": "Known job", "status": "Active"},
+                   {"name": "Secret door", "status": "Unknown"}],
+        "events": [{"text": f"Action {i}: " + "x" * 300} for i in range(10)],
+    }
+    recap = campaign_recap(state)
+    assert "The Lantern Inn" in recap
+    assert "Known job" in recap and "Secret door" not in recap
+    assert "Action 4:" not in recap and "Action 5:" in recap and "Action 9:" in recap
+    assert len(recap) < 1300
+    assert "Not recorded" in campaign_recap({})
+    assert "No actions recorded yet" in campaign_recap({})
+
+
+def test_recap_is_campaign_scoped_after_database_reload(tmp_path):
+    path = tmp_path / "campaign.db"
+    db = Database(path)
+    hero = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    inventory = default_inventory("Warrior")
+    quests = [Quest("Find the lantern", "Look near the gate", "Active")]
+    first = db.create_campaign("First", hero, inventory, [], quests)
+    second = db.create_campaign("Second", hero, inventory, [], [])
+    db.save(first, hero, inventory, [], quests, "The Old Gate", "Player travel: gate")
+    db.save(second, hero, inventory, [], [], "The Lantern Inn", "Private second action")
+    recap = campaign_recap(Database(path).load(first))
+    assert "The Old Gate" in recap and "Player travel: gate" in recap
+    assert "Find the lantern" in recap
+    assert "Private second action" not in recap and "The Lantern Inn" not in recap

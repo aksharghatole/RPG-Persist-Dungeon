@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 
 from ai_dm import narrate
 from database import Database
+from memory import campaign_recap
 from game_engine import award_xp, available_routes, describe_location, default_inventory, resolve_action, resolve_inspection, resolve_route_inspection, resolve_travel, starting_character, xp_to_next_level
 from models import Character, Item, NPC, Quest
 from utils.helpers import hp_bar
@@ -127,8 +128,11 @@ def command(action: str) -> bool:
     elif action == "/look":
         location = st.session_state.state["campaign"]["location"]
         add_message("system", location + ": " + describe_location(location))
+    elif action == "/recap":
+        saved = db.load(st.session_state.campaign_id)
+        add_message("system", campaign_recap(saved or {}))
     elif action == "/help":
-        add_message("system", "Commands: /inventory, /stats, /quests, /location, /look, /routes, /save, /help")
+        add_message("system", "Commands: /inventory, /stats, /quests, /location, /look, /routes, /recap, /save, /help")
     elif action == "/save":
         persist()
         add_message("system", "Campaign saved.")
