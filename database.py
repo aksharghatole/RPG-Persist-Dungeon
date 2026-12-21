@@ -32,6 +32,7 @@ class Database:
             CREATE TABLE IF NOT EXISTS locations (id INTEGER PRIMARY KEY, campaign_id INTEGER NOT NULL, name TEXT NOT NULL, data TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, campaign_id INTEGER NOT NULL, data TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, campaign_id INTEGER NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE IF NOT EXISTS encounters (campaign_id INTEGER PRIMARY KEY, data TEXT NOT NULL);
             """)
 
     def list_campaigns(self) -> list[dict[str, Any]]:
@@ -61,6 +62,16 @@ class Database:
             if event:
                 db.execute("INSERT INTO events(campaign_id, data) VALUES (?, ?)", (campaign_id, json.dumps({"text": event})))
 
+    def save_encounter(self, campaign_id: int, encounter: dict[str, Any]) -> None:
+        """Persist the one active encounter for a campaign."""
+        with self.connect() as db:
+            db.execute("INSERT INTO encounters(campaign_id, data) VALUES (?, ?) ON CONFLICT(campaign_id) DO UPDATE SET data = excluded.data",
+                       (campaign_id, json.dumps(encounter)))
+
+    def clear_encounter(self, campaign_id: int) -> None:
+        with self.connect() as db:
+            db.execute("DELETE FROM encounters WHERE campaign_id = ?", (campaign_id,))
+
     def add_message(self, campaign_id: int, role: str, content: str) -> None:
         with self.connect() as db:
             db.execute("INSERT INTO messages(campaign_id, role, content) VALUES (?, ?, ?)", (campaign_id, role, content))
@@ -75,11 +86,13 @@ class Database:
                 return [json.loads(row["data"]) for row in db.execute(f"SELECT data FROM {table} WHERE campaign_id = ?", (campaign_id,))]
             character = db.execute("SELECT data FROM characters WHERE campaign_id = ?", (campaign_id,)).fetchone()
             messages = [dict(row) for row in db.execute("SELECT role, content FROM messages WHERE campaign_id = ? ORDER BY id", (campaign_id,))]
+            encounter_row = db.execute("SELECT data FROM encounters WHERE campaign_id = ?", (campaign_id,)).fetchone()
             return {"campaign": dict(campaign), "character": json.loads(character[0]), "inventory": rows("inventory"),
-                    "npcs": rows("npcs"), "quests": rows("quests"), "messages": messages, "events": rows("events")}
+                    "npcs": rows("npcs"), "quests": rows("quests"), "messages": messages, "events": rows("events"),
+                    "encounter": json.loads(encounter_row[0]) if encounter_row else None}
 
     def delete(self, campaign_id: int) -> None:
         with self.connect() as db:
-            for table in ("characters", "inventory", "npcs", "quests", "locations", "events", "messages"):
+            for table in ("characters", "inventory", "npcs", "quests", "locations", "events", "messages", "encounters"):
                 db.execute(f"DELETE FROM {table} WHERE campaign_id = ?", (campaign_id,))
             db.execute("DELETE FROM campaigns WHERE id = ?", (campaign_id,))
