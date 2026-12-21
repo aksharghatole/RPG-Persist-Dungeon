@@ -5,7 +5,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from ai_dm import narrate
-from encounters import resolve_encounter_turn, start_encounter
+from encounters import encounter_status, resolve_encounter_turn, start_encounter
 from database import Database
 from memory import campaign_recap
 from game_engine import award_xp, available_routes, describe_location, default_inventory, resolve_action, resolve_inspection, resolve_route_inspection, resolve_travel, starting_character, xp_to_next_level
@@ -80,6 +80,10 @@ def show_sidebar() -> None:
     st.sidebar.write(f"HP  {hp_bar(character.hp, character.max_hp)} {character.hp}/{character.max_hp}")
     st.sidebar.write(f"XP  {character.xp}/{xp_to_next_level(character.level)}")
     st.sidebar.write(f"Gold  {character.gold}")
+    encounter = state.get("encounter")
+    if encounter:
+        st.sidebar.markdown('<div class="eyebrow">ENCOUNTER</div>', unsafe_allow_html=True)
+        st.sidebar.warning(encounter_status(encounter))
     st.sidebar.markdown('<div class="eyebrow">STATS</div>', unsafe_allow_html=True)
     st.sidebar.write("  ".join(f"{key} {value}" for key, value in character.stats().items()))
     st.sidebar.markdown('<div class="eyebrow">INVENTORY</div>', unsafe_allow_html=True)
@@ -215,7 +219,10 @@ def chat_screen() -> None:
         else:
             with st.chat_message(role):
                 st.markdown(message["content"])
-    action = st.chat_input("What do you do?")
+    encounter = state.get("encounter")
+    downed = bool(encounter and encounter.get("status") == "downed")
+    placeholder = "You are downed — use /recap or /help" if downed else "What do you do?"
+    action = st.chat_input(placeholder)
     if action and action.strip():
         action = action.strip()
         add_message("user", action)

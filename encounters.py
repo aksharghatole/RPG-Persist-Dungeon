@@ -42,3 +42,17 @@ def resolve_encounter_turn(action: str, character: Character, inventory: list[It
         encounter["status"] = "downed"
         events.append("You are downed. The encounter remains in your journal; your campaign is not erased.")
     return {"events": events, "encounter": encounter, "xp_awarded": result.get("xp_awarded", 0)}
+
+
+
+def encounter_status(encounter: dict[str, Any]) -> str:
+    """Return a concise, player-facing summary of the persisted encounter state."""
+    enemy = encounter.get("enemy", {})
+    name = str(enemy.get("name", "Unknown threat"))
+    hp = max(0, int(enemy.get("hp", 0)))
+    maximum = max(1, int(enemy.get("max_hp", 1)))
+    turn = max(1, int(encounter.get("turn", 1)))
+    status = encounter.get("status", "active")
+    if status == "downed":
+        return f"DOWNED · {name} remains nearby ({hp}/{maximum} HP) · Turn {turn}. Your campaign is saved; recovery is not yet available."
+    return f"{status.upper()} · {name} ({hp}/{maximum} HP) · Turn {turn}."

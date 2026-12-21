@@ -45,3 +45,15 @@ def test_escape_ends_encounter_without_retaliation(monkeypatch):
     assert result["encounter"] is None
     assert encounter["status"] == "escaped"
     assert character.hp == character.max_hp
+
+
+
+def test_encounter_status_explains_active_and_downed_states():
+    from encounters import encounter_status
+    encounter = start_encounter("The Wayside Shrine")
+    assert encounter_status(encounter) == "ACTIVE · Ash Wraith (18/18 HP) · Turn 1."
+    encounter["status"] = "downed"
+    encounter["turn"] = 3
+    assert "DOWNED" in encounter_status(encounter)
+    assert "18/18 HP" in encounter_status(encounter)
+    assert "recovery is not yet available" in encounter_status(encounter)
