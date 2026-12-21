@@ -15,6 +15,8 @@ def start_encounter(location: str) -> dict[str, Any] | None:
 
 def resolve_encounter_turn(action: str, character: Character, inventory: list[Item],
                            encounter: dict[str, Any], roller: Callable[[], int] = roll_d20) -> dict[str, Any]:
+    if encounter.get("status") == "downed":
+        return {"events": ["You are downed and cannot act until recovery is implemented."], "encounter": encounter, "xp_awarded": 0}
     enemy = Enemy(**encounter["enemy"])
     result = resolve_action(action, character, inventory, enemy)
     events = list(result["events"])
