@@ -133,7 +133,7 @@ def command(action: str) -> bool:
         state = st.session_state.state
         if state.get("encounter"):
             enemy = state["encounter"]["enemy"]
-            add_message("system", f"Encounter active: {enemy['name']} ({enemy['hp']}/{enemy['max_hp']} HP). Attack, persuade, or flee.")
+            add_message("system", f"Encounter active: {enemy['name']} ({enemy['hp']}/{enemy['max_hp']} HP). Attack, attempt an ability check, or flee.")
         else:
             encounter = start_encounter(state["campaign"]["location"])
             if encounter is None:
@@ -141,7 +141,7 @@ def command(action: str) -> bool:
             else:
                 state["encounter"] = encounter
                 db.save_encounter(st.session_state.campaign_id, encounter)
-                add_message("system", "An Ash Wraith rises from the shrine shadow. Attack, persuade, or flee.")
+                add_message("system", "An Ash Wraith rises from the shrine shadow. Attack, attempt an ability check, or flee.")
     elif action == "/recap":
         saved = db.load(st.session_state.campaign_id)
         add_message("system", campaign_recap(saved or {}))
@@ -246,7 +246,7 @@ def chat_screen() -> None:
                 if encounter:
                     state["encounter"] = encounter
                     db.save_encounter(st.session_state.campaign_id, encounter)
-                    add_message("system", "An Ash Wraith rises from the shrine shadow. Attack, persuade, or flee.")
+                    add_message("system", "An Ash Wraith rises from the shrine shadow. Attack, attempt an ability check, or flee.")
                 else:
                     add_message("system", "There is no shrine here to investigate.")
                 st.rerun()
