@@ -5,6 +5,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from ai_dm import narrate
+from encounters import resolve_encounter_turn, start_encounter
 from database import Database
 from memory import campaign_recap
 from game_engine import award_xp, available_routes, describe_location, default_inventory, resolve_action, resolve_inspection, resolve_route_inspection, resolve_travel, starting_character, xp_to_next_level
@@ -128,11 +129,24 @@ def command(action: str) -> bool:
     elif action == "/look":
         location = st.session_state.state["campaign"]["location"]
         add_message("system", location + ": " + describe_location(location))
+    elif action == "/encounter":
+        state = st.session_state.state
+        if state.get("encounter"):
+            enemy = state["encounter"]["enemy"]
+            add_message("system", f"Encounter active: {enemy['name']} ({enemy['hp']}/{enemy['max_hp']} HP). Attack, attempt an ability check, or flee.")
+        else:
+            encounter = start_encounter(state["campaign"]["location"])
+            if encounter is None:
+                add_message("system", "There is no immediate threat here. The Ash Wraith can be found at the Wayside Shrine.")
+            else:
+                state["encounter"] = encounter
+                db.save_encounter(st.session_state.campaign_id, encounter)
+                add_message("system", "An Ash Wraith rises from the shrine shadow. Attack, attempt an ability check, or flee.")
     elif action == "/recap":
         saved = db.load(st.session_state.campaign_id)
         add_message("system", campaign_recap(saved or {}))
     elif action == "/help":
-        add_message("system", "Commands: /inventory, /stats, /quests, /location, /look, /routes, /recap, /save, /help")
+        add_message("system", "Commands: /inventory, /stats, /quests, /location, /look, /routes, /encounter, /recap, /save, /help")
     elif action == "/save":
         persist()
         add_message("system", "Campaign saved.")
@@ -206,9 +220,36 @@ def chat_screen() -> None:
         action = action.strip()
         add_message("user", action)
         inspection = resolve_inspection(action, state["campaign"]["location"])
-        if inspection is not None:
+        if state.get("encounter") and not action.startswith("/"):
+            character = Character.from_dict(state["character"])
+            items = [Item(**item) for item in state["inventory"]]
+            result = resolve_encounter_turn(action, character, items, state["encounter"])
+            state["character"] = character.to_dict()
+            state["inventory"] = [item.__dict__ for item in items]
+            for event in result["events"]:
+                add_message("system", event)
+            if result.get("xp_awarded"):
+                for level_event in award_xp(character, result["xp_awarded"]):
+                    add_message("system", level_event)
+                state["character"] = character.to_dict()
+            state["encounter"] = result["encounter"]
+            if state["encounter"]:
+                db.save_encounter(st.session_state.campaign_id, state["encounter"])
+            else:
+                db.clear_encounter(st.session_state.campaign_id)
+            persist("Encounter action: " + action)
+        elif inspection is not None:
             add_message("system", inspection["location"] + ": " + inspection["description"])
         elif not command(action.lower()):
+            if state.get("encounter") is None and "investigate" in action.casefold() and "shrine" in action.casefold():
+                encounter = start_encounter(state["campaign"]["location"])
+                if encounter:
+                    state["encounter"] = encounter
+                    db.save_encounter(st.session_state.campaign_id, encounter)
+                    add_message("system", "An Ash Wraith rises from the shrine shadow. Attack, attempt an ability check, or flee.")
+                else:
+                    add_message("system", "There is no shrine here to investigate.")
+                st.rerun()
             travel = resolve_travel(action, state["campaign"]["location"])
             if travel is not None:
                 state["campaign"]["location"] = travel["location"]
