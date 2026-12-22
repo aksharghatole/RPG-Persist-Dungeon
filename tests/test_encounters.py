@@ -25,14 +25,11 @@ def test_active_encounter_persists_and_reloads_without_affecting_other_campaigns
 
 
 def test_wraith_retaliates_and_enemy_hp_is_saved_in_encounter(monkeypatch):
-    import game_engine
     character = starting_character("Asha", "Human", "Warrior", "Adventurer")
     encounter = start_encounter("The Wayside Shrine")
-
     def hit(action, character, inventory, enemy):
         enemy.hp = 12
         return {"events": ["Hit."], "xp_awarded": 0}
-
     monkeypatch.setattr("encounters.resolve_action", hit)
     monkeypatch.setattr("game_engine.parse_damage", lambda _: 3)
     result = resolve_encounter_turn("attack", character, [], encounter, roller=lambda: 20)
@@ -72,18 +69,43 @@ def test_downed_encounter_rejects_actions_without_mutating_campaign_state(monkey
     original_encounter = {"enemy": dict(encounter["enemy"]), "turn": encounter["turn"], "status": encounter["status"]}
     original_character = character.to_dict()
     original_inventory = [item.__dict__.copy() for item in inventory]
-
     def unexpected_action(*args, **kwargs):
         raise AssertionError("A downed character must not resolve another action.")
-
     def unexpected_roll():
         raise AssertionError("A downed character must not trigger an enemy turn.")
-
     monkeypatch.setattr("encounters.resolve_action", unexpected_action)
     result = resolve_encounter_turn(action, character, inventory, encounter, roller=unexpected_roll)
-
     assert result["encounter"] == original_encounter
     assert result["events"] == ["You are downed and cannot act until recovery is implemented."]
     assert result["xp_awarded"] == 0
     assert character.to_dict() == original_character
     assert [item.__dict__ for item in inventory] == original_inventory
+
+
+@pytest.mark.parametrize("action", ["search the shrine for a way to calm it", "persuade the spirit to leave"])
+def test_successful_noncombat_check_resolves_encounter_without_retaliation(monkeypatch, action):
+    from game_engine import roll_d20
+    character = starting_character("Asha", "Human", "Scholar", "Adventurer")
+    encounter = start_encounter("The Wayside Shrine")
+    original_hp = character.hp
+    monkeypatch.setattr("game_engine.roll_d20", lambda: 20)
+    result = resolve_encounter_turn(action, character, default_inventory("Mage"), encounter,
+                                    roller=lambda: (_ for _ in ()).throw(AssertionError("No retaliation expected")))
+    assert result["encounter"] is None
+    assert encounter["status"] == "resolved"
+    assert result["xp_awarded"] == 50
+    assert character.hp == original_hp
+    assert any("turns the Ash Wraith aside" in event for event in result["events"])
+
+
+def test_failed_noncombat_check_keeps_encounter_active(monkeypatch):
+    character = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    encounter = start_encounter("The Wayside Shrine")
+    monkeypatch.setattr("game_engine.roll_d20", lambda: 1)
+    monkeypatch.setattr("game_engine.parse_damage", lambda _: 0)
+    result = resolve_encounter_turn("search the shrine", character, default_inventory("Warrior"),
+                                    encounter, roller=lambda: 20)
+    assert result["encounter"]["status"] == "active"
+    assert result["encounter"]["turn"] == 2
+    assert result["xp_awarded"] == 0
+    assert any("FAILURE" in event for event in result["events"])
