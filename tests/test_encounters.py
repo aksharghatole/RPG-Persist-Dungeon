@@ -1,6 +1,8 @@
+import pytest
+
 from database import Database
 from encounters import resolve_encounter_turn, start_encounter
-from game_engine import starting_character
+from game_engine import default_inventory, starting_character
 
 
 def test_shrine_encounter_is_location_gated():
@@ -26,9 +28,11 @@ def test_wraith_retaliates_and_enemy_hp_is_saved_in_encounter(monkeypatch):
     import game_engine
     character = starting_character("Asha", "Human", "Warrior", "Adventurer")
     encounter = start_encounter("The Wayside Shrine")
+
     def hit(action, character, inventory, enemy):
         enemy.hp = 12
         return {"events": ["Hit."], "xp_awarded": 0}
+
     monkeypatch.setattr("encounters.resolve_action", hit)
     monkeypatch.setattr("game_engine.parse_damage", lambda _: 3)
     result = resolve_encounter_turn("attack", character, [], encounter, roller=lambda: 20)
@@ -47,7 +51,6 @@ def test_escape_ends_encounter_without_retaliation(monkeypatch):
     assert character.hp == character.max_hp
 
 
-
 def test_encounter_status_explains_active_and_downed_states():
     from encounters import encounter_status
     encounter = start_encounter("The Wayside Shrine")
@@ -57,3 +60,30 @@ def test_encounter_status_explains_active_and_downed_states():
     assert "DOWNED" in encounter_status(encounter)
     assert "18/18 HP" in encounter_status(encounter)
     assert "recovery is not yet available" in encounter_status(encounter)
+
+
+@pytest.mark.parametrize("action", ["attack", "flee", "cast a spell"])
+def test_downed_encounter_rejects_actions_without_mutating_campaign_state(monkeypatch, action):
+    character = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    character.hp = 0
+    inventory = default_inventory("Warrior")
+    encounter = start_encounter("The Wayside Shrine")
+    encounter.update(status="downed", turn=4)
+    original_encounter = {"enemy": dict(encounter["enemy"]), "turn": encounter["turn"], "status": encounter["status"]}
+    original_character = character.to_dict()
+    original_inventory = [item.__dict__.copy() for item in inventory]
+
+    def unexpected_action(*args, **kwargs):
+        raise AssertionError("A downed character must not resolve another action.")
+
+    def unexpected_roll():
+        raise AssertionError("A downed character must not trigger an enemy turn.")
+
+    monkeypatch.setattr("encounters.resolve_action", unexpected_action)
+    result = resolve_encounter_turn(action, character, inventory, encounter, roller=unexpected_roll)
+
+    assert result["encounter"] == original_encounter
+    assert result["events"] == ["You are downed and cannot act until recovery is implemented."]
+    assert result["xp_awarded"] == 0
+    assert character.to_dict() == original_character
+    assert [item.__dict__ for item in inventory] == original_inventory
