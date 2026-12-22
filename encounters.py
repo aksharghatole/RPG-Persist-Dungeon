@@ -4,6 +4,9 @@ from typing import Any, Callable
 from game_engine import resolve_action, roll_d20
 from models import Character, Enemy, Item
 
+NONCOMBAT_RESOLUTION_LABELS = {"Persuad", "Convinc", "Search", "Inspect", "Decipher"}
+NONCOMBAT_RESOLUTION_XP = 50
+
 
 def start_encounter(location: str) -> dict[str, Any] | None:
     if location != "The Wayside Shrine":
@@ -26,6 +29,11 @@ def resolve_encounter_turn(action: str, character: Character, inventory: list[It
     if enemy.hp <= 0:
         encounter["status"] = "defeated"
         return {"events": events, "encounter": None, "xp_awarded": result.get("xp_awarded", 0)}
+    if any(label in event and "SUCCESS" in event
+           for label in NONCOMBAT_RESOLUTION_LABELS for event in events):
+        encounter["status"] = "resolved"
+        events.append("Your approach turns the Ash Wraith aside. The shrine is safe for now.")
+        return {"events": events, "encounter": None, "xp_awarded": NONCOMBAT_RESOLUTION_XP}
     if character.hp > 0 and events:
         defense = 10 + max(0, (character.dexterity - 10) // 2)
         total = roller() + enemy.attack
@@ -42,7 +50,6 @@ def resolve_encounter_turn(action: str, character: Character, inventory: list[It
         encounter["status"] = "downed"
         events.append("You are downed. The encounter remains in your journal; your campaign is not erased.")
     return {"events": events, "encounter": encounter, "xp_awarded": result.get("xp_awarded", 0)}
-
 
 
 def encounter_status(encounter: dict[str, Any]) -> str:
