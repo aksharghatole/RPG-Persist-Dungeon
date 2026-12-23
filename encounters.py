@@ -23,6 +23,12 @@ def resolve_encounter_turn(action: str, character: Character, inventory: list[It
     enemy = Enemy(**encounter["enemy"])
     result = resolve_action(action, character, inventory, enemy)
     events = list(result["events"])
+    if not events:
+        return {
+            "events": ["That action does not resolve during this encounter. Try attacking, using an ability, or fleeing."],
+            "encounter": encounter,
+            "xp_awarded": 0,
+        }
     if any("You escape." in event for event in events):
         encounter["status"] = "escaped"
         return {"events": events, "encounter": None, "xp_awarded": 0}
