@@ -34,3 +34,25 @@ def test_recap_is_campaign_scoped_after_database_reload(tmp_path):
     assert "The Old Gate" in recap and "Player travel: gate" in recap
     assert "Find the lantern" in recap
     assert "Private second action" not in recap and "The Lantern Inn" not in recap
+
+
+def test_recap_lists_only_bounded_persisted_npc_facts():
+    state = {
+        "campaign": {"location": "The Lantern Inn"},
+        "npcs": [
+            {"name": f"Known {i}", "role": "Villager", "location": "Blackthorn Village",
+             "personality": "secret private thoughts"}
+            for i in range(7)
+        ],
+    }
+    recap = campaign_recap(state)
+    assert "Known 0 — Villager (last known: Blackthorn Village)" in recap
+    assert "Known 3" in recap
+    assert "Known 4" not in recap
+    assert "secret private thoughts" not in recap
+    assert len(recap) < 1300
+
+
+def test_recap_handles_missing_or_malformed_npc_records():
+    recap = campaign_recap({"npcs": [None, {"role": "Unknown"}, {"name": "  "}]})
+    assert "No known people recorded." in recap
