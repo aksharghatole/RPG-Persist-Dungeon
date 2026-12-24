@@ -93,8 +93,11 @@ def show_sidebar() -> None:
             st.sidebar.write(f"{item['name']} x{item['quantity']}")
     st.sidebar.markdown('<div class="eyebrow">QUESTS</div>', unsafe_allow_html=True)
     for quest in state["quests"]:
-        if quest["status"] in ("Active", "Mystery"):
+        if quest["status"] in ("Active", "Mystery", "Completed"):
             st.sidebar.write(f"**{quest['name']}**\n\n{quest['status']}")
+            objectives = quest.get("objectives", [])
+            if objectives:
+                st.sidebar.caption(objectives[-1])
     if st.sidebar.button("Save campaign", use_container_width=True):
         persist()
         st.sidebar.success("Saved")
