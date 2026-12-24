@@ -46,6 +46,17 @@ def campaign_recap(state: dict[str, Any]) -> str:
     lines = ["Campaign journal", f"Current location: {location or 'Not recorded'}"]
     quests = [quest for quest in state.get("quests", [])
               if quest.get("status") in ("Active", "Mystery", "Completed")]
+    people = [npc for npc in state.get("npcs", [])
+              if isinstance(npc, dict) and isinstance(npc.get("name"), str) and npc["name"].strip()]
+    lines.append("Known people:")
+    lines.extend(
+        f"- {npc['name'].strip()[:80]}"
+        + (f" — {npc['role'].strip()[:60]}" if isinstance(npc.get("role"), str) and npc["role"].strip() else "")
+        + (f" (last known: {npc['location'].strip()[:80]})" if isinstance(npc.get("location"), str) and npc["location"].strip() else "")
+        for npc in people[:4]
+    )
+    if not people:
+        lines.append("- No known people recorded.")
     lines.append("Known quests:")
     lines.extend(f"- {quest.get('name', 'Unnamed')[:100]} ({quest['status']})" for quest in quests[:8])
     if not quests:
