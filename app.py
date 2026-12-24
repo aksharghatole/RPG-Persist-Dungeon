@@ -10,6 +10,7 @@ from database import Database
 from memory import campaign_recap
 from game_engine import award_xp, available_routes, describe_location, default_inventory, resolve_action, resolve_inspection, resolve_route_inspection, resolve_travel, starting_character, xp_to_next_level
 from models import Character, Item, NPC, Quest
+from quests import resolve_missing_children_action
 from utils.helpers import hp_bar
 
 load_dotenv()
@@ -248,7 +249,11 @@ def chat_screen() -> None:
         elif inspection is not None:
             add_message("system", inspection["location"] + ": " + inspection["description"])
         elif not command(action.lower()):
-            if state.get("encounter") is None and "investigate" in action.casefold() and "shrine" in action.casefold():
+            quest_event = resolve_missing_children_action(action, state["campaign"]["location"], state["quests"])
+            if quest_event is not None:
+                add_message("system", quest_event)
+                persist("Quest action: " + action)
+            elif state.get("encounter") is None and "investigate" in action.casefold() and "shrine" in action.casefold():
                 encounter = start_encounter(state["campaign"]["location"])
                 if encounter:
                     state["encounter"] = encounter
@@ -257,26 +262,27 @@ def chat_screen() -> None:
                 else:
                     add_message("system", "There is no shrine here to investigate.")
                 st.rerun()
-            travel = resolve_travel(action, state["campaign"]["location"])
-            if travel is not None:
-                state["campaign"]["location"] = travel["location"]
-                add_message("system", travel["event"])
-                add_message("assistant", travel["event"])
-                persist("Player travel: " + action)
             else:
-                character = Character.from_dict(state["character"])
-                result = resolve_action(action, character, [Item(**item) for item in state["inventory"]])
-                state["character"] = character.to_dict()
-                state["inventory"] = [item.__dict__ for item in result["inventory"]]
-                for event in result["events"]:
-                    add_message("system", event)
-                if result.get("xp_awarded"):
-                    for level_event in award_xp(character, result["xp_awarded"]):
-                        add_message("system", level_event)
+                travel = resolve_travel(action, state["campaign"]["location"])
+                if travel is not None:
+                    state["campaign"]["location"] = travel["location"]
+                    add_message("system", travel["event"])
+                    add_message("assistant", travel["event"])
+                    persist("Player travel: " + action)
+                else:
+                    character = Character.from_dict(state["character"])
+                    result = resolve_action(action, character, [Item(**item) for item in state["inventory"]])
                     state["character"] = character.to_dict()
-                response = narrate(state, action, result["events"])
-                add_message("assistant", response)
-                persist("Player action: " + action)
+                    state["inventory"] = [item.__dict__ for item in result["inventory"]]
+                    for event in result["events"]:
+                        add_message("system", event)
+                    if result.get("xp_awarded"):
+                        for level_event in award_xp(character, result["xp_awarded"]):
+                            add_message("system", level_event)
+                        state["character"] = character.to_dict()
+                    response = narrate(state, action, result["events"])
+                    add_message("assistant", response)
+                    persist("Player action: " + action)
         st.rerun()
 
 
