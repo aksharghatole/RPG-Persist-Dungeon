@@ -6,6 +6,7 @@ from models import Character, Enemy, Item
 
 NONCOMBAT_RESOLUTION_LABELS = {"Persuad", "Convinc", "Search", "Inspect", "Decipher"}
 NONCOMBAT_RESOLUTION_XP = 50
+TERMINAL_ENCOUNTER_STATUSES = {"escaped", "defeated", "resolved"}
 
 
 def start_encounter(location: str) -> dict[str, Any] | None:
@@ -18,8 +19,15 @@ def start_encounter(location: str) -> dict[str, Any] | None:
 
 def resolve_encounter_turn(action: str, character: Character, inventory: list[Item],
                            encounter: dict[str, Any], roller: Callable[[], int] = roll_d20) -> dict[str, Any]:
-    if encounter.get("status") == "downed":
+    status = encounter.get("status")
+    if status == "downed":
         return {"events": ["You are downed and cannot act until recovery is implemented."], "encounter": encounter, "xp_awarded": 0}
+    if status in TERMINAL_ENCOUNTER_STATUSES:
+        return {
+            "events": [f"This encounter has already ended ({status}); no further action or reward can be claimed."],
+            "encounter": None,
+            "xp_awarded": 0,
+        }
     enemy = Enemy(**encounter["enemy"])
     result = resolve_action(action, character, inventory, enemy)
     events = list(result["events"])
