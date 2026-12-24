@@ -1,0 +1,69 @@
+from database import Database
+from game_engine import default_inventory, starting_character
+from models import Quest
+from quests import CLUES, resolve_missing_children_action
+
+
+def make_quest():
+    return [Quest("The Missing Children", "Find the children who vanished.", "Active").__dict__]
+
+
+def advance_to_final_choice(quests):
+    assert resolve_missing_children_action("investigate missing children", "Blackthorn Village", quests)
+    assert resolve_missing_children_action("ask Mira about the ribbon", "The Lantern Inn", quests)
+    assert resolve_missing_children_action("inspect the chalk marks", "The Chapel", quests)
+    assert quests[0]["objectives"] == list(CLUES)
+
+
+def test_missing_children_quest_requires_ordered_location_gated_clues():
+    quests = make_quest()
+    assert resolve_missing_children_action("ask Mira about the ribbon", "The Lantern Inn", quests) is None
+    assert quests[0]["objectives"] == []
+    assert "Blackthorn Village" in resolve_missing_children_action(
+        "investigate missing children", "The Wayside Shrine", quests
+    )
+    assert quests[0]["objectives"] == []
+    assert resolve_missing_children_action("investigate missing children", "Blackthorn Village", quests)
+    assert "Lantern Inn" in resolve_missing_children_action("ask Mira about the ribbon", "Blackthorn Village", quests)
+    assert quests[0]["objectives"] == [CLUES[0]]
+
+
+def test_shrine_resolution_completes_and_persists_quest_progress(tmp_path):
+    quests = make_quest()
+    advance_to_final_choice(quests)
+    result = resolve_missing_children_action("follow the footprints", "The Wayside Shrine", quests)
+    assert "quest is complete" in result
+    assert quests[0]["status"] == "Completed"
+    db = Database(tmp_path / "campaign.db")
+    hero = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    campaign_id = db.create_campaign("Test", hero, default_inventory("Warrior"), [], [Quest(**quests[0])])
+    restored = db.load(campaign_id)
+    assert restored["quests"][0]["status"] == "Completed"
+    assert restored["quests"][0]["objectives"][-1].startswith("Resolution:")
+
+
+def test_village_search_is_an_alternate_valid_resolution():
+    quests = make_quest()
+    advance_to_final_choice(quests)
+    result = resolve_missing_children_action("organize a village search", "Blackthorn Village", quests)
+    assert "Orin gathers the villagers" in result
+    assert quests[0]["status"] == "Completed"
+    assert "boundary stones" in quests[0]["objectives"][-1]
+
+
+def test_wrong_final_location_does_not_complete_quest():
+    quests = make_quest()
+    advance_to_final_choice(quests)
+    message = resolve_missing_children_action("follow the footprints", "The Chapel", quests)
+    assert "Wayside Shrine" in message
+    assert quests[0]["status"] == "Active"
+    assert quests[0]["objectives"] == list(CLUES)
+
+
+def test_completed_quest_cannot_be_replayed_or_overwritten():
+    quests = make_quest()
+    advance_to_final_choice(quests)
+    resolve_missing_children_action("follow the footprints", "The Wayside Shrine", quests)
+    snapshot = [dict(quests[0], objectives=list(quests[0]["objectives"]))]
+    assert resolve_missing_children_action("organize a village search", "Blackthorn Village", quests) is None
+    assert quests == snapshot
