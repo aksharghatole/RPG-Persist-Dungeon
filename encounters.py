@@ -23,7 +23,7 @@ def resolve_encounter_turn(action: str, character: Character, inventory: list[It
     status = encounter.get("status")
     recovering = status == "downed"
     if recovering:
-        if not re.search(r"\\b(?:use|drink|consume)\\b.*\\bhealth\\s+potion\\b", action, re.IGNORECASE):
+        if not re.search(r"\b(?:use|drink|consume)\b.*\bhealth\s+potion\b", action, re.IGNORECASE):
             return {"events": ["You are downed. Use a Health Potion to recover; other actions cannot be taken."],
                     "encounter": encounter, "xp_awarded": 0}
         result = resolve_action(action, character, inventory)
