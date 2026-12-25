@@ -146,7 +146,7 @@ def test_downed_character_can_recover_with_a_potion_and_encounter_resumes(monkey
     encounter.update(status="downed", turn=4)
     monkeypatch.setattr("game_engine.parse_damage", lambda _: 0)
 
-    result = resolve_encounter_turn("use health potion", character, inventory, encounter, roller=lambda: 20)
+    result = resolve_encounter_turn("use health potion", character, inventory, encounter, roller=lambda: 0)
 
     assert character.hp == 10
     assert next(item for item in inventory if item.name == "Health Potion").quantity == 1
