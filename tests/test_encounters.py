@@ -58,7 +58,7 @@ def test_encounter_status_explains_active_and_downed_states():
     encounter["turn"] = 3
     assert "DOWNED" in encounter_status(encounter)
     assert "18/18 HP" in encounter_status(encounter)
-    assert "recovery is not yet available" in encounter_status(encounter)
+    assert "Use a Health Potion to recover." in encounter_status(encounter)
 
 
 @pytest.mark.parametrize("action", ["attack", "flee", "cast a spell"])
@@ -81,7 +81,7 @@ def test_downed_encounter_rejects_actions_without_mutating_campaign_state(monkey
     monkeypatch.setattr("encounters.resolve_action", unexpected_action)
     result = resolve_encounter_turn(action, character, inventory, encounter, roller=unexpected_roll)
     assert result["encounter"] == original_encounter
-    assert result["events"] == ["You are downed and cannot act until recovery is implemented."]
+    assert "Use a Health Potion to recover" in result["events"][0]
     assert result["xp_awarded"] == 0
     assert character.to_dict() == original_character
     assert [item.__dict__ for item in inventory] == original_inventory
@@ -136,3 +136,42 @@ def test_terminal_encounter_cannot_be_replayed_for_actions_or_rewards(monkeypatc
     assert encounter == original_encounter
     assert character.to_dict() == original_character
     assert [item.__dict__ for item in inventory] == original_inventory
+
+
+def test_downed_character_can_recover_with_a_potion_and_encounter_resumes(monkeypatch, tmp_path):
+    character = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    character.hp = 0
+    inventory = default_inventory("Warrior")
+    encounter = start_encounter("The Wayside Shrine")
+    encounter.update(status="downed", turn=4)
+    monkeypatch.setattr("game_engine.parse_damage", lambda _: 0)
+
+    result = resolve_encounter_turn("use health potion", character, inventory, encounter, roller=lambda: 20)
+
+    assert character.hp == 10
+    assert next(item for item in inventory if item.name == "Health Potion").quantity == 1
+    assert result["encounter"]["status"] == "active"
+    assert result["encounter"]["turn"] == 5
+    assert any("regain consciousness" in event for event in result["events"])
+    assert any("counterattack misses" in event for event in result["events"])
+
+    db = Database(tmp_path / "recovery.db")
+    campaign_id = db.create_campaign("Recovery", character, inventory, [], [])
+    db.save_encounter(campaign_id, result["encounter"])
+    restored = db.load(campaign_id)
+    assert restored["character"]["hp"] == 10
+    assert next(item for item in restored["inventory"] if item["name"] == "Health Potion")["quantity"] == 1
+    assert restored["encounter"]["status"] == "active"
+
+
+def test_downed_character_without_potion_stays_downed_without_consuming_a_turn(monkeypatch):
+    character = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    character.hp = 0
+    encounter = start_encounter("The Wayside Shrine")
+    encounter.update(status="downed", turn=4)
+    original = {"enemy": dict(encounter["enemy"]), "turn": encounter["turn"], "status": encounter["status"]}
+    result = resolve_encounter_turn("use health potion", character, [], encounter,
+                                    roller=lambda: (_ for _ in ()).throw(AssertionError("No enemy turn expected")))
+    assert result["events"] == ["You have no health potion."]
+    assert result["encounter"] == original
+    assert character.hp == 0
