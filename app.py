@@ -12,6 +12,7 @@ from game_engine import award_xp, available_routes, describe_location, default_i
 from models import Character, Item, NPC, Quest
 from quests import resolve_missing_children_action
 from utils.helpers import hp_bar
+from ui_helpers import encounter_input_placeholder
 
 load_dotenv()
 st.set_page_config(page_title="AI Dungeon Master", page_icon="⚔", layout="wide", initial_sidebar_state="expanded")
@@ -154,7 +155,7 @@ def command(action: str) -> bool:
         saved = db.load(st.session_state.campaign_id)
         add_message("system", campaign_recap(saved or {}))
     elif action == "/help":
-        add_message("system", "Commands: /inventory, /stats, /quests, /location, /look, /routes, /encounter, /recap, /save, /help")
+        add_message("system", "Commands: /inventory, /stats, /quests, /location, /look, /routes, /encounter, /recap, /save, /help. If downed, use a Health Potion to recover; other encounter actions remain blocked.")
     elif action == "/save":
         persist()
         add_message("system", "Campaign saved.")
@@ -224,8 +225,7 @@ def chat_screen() -> None:
             with st.chat_message(role):
                 st.markdown(message["content"])
     encounter = state.get("encounter")
-    downed = bool(encounter and encounter.get("status") == "downed")
-    placeholder = "You are downed — use /recap or /help" if downed else "What do you do?"
+    placeholder = encounter_input_placeholder(encounter)
     action = st.chat_input(placeholder)
     if action and action.strip():
         action = action.strip()
