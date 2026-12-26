@@ -225,7 +225,6 @@ def chat_screen() -> None:
             with st.chat_message(role):
                 st.markdown(message["content"])
     encounter = state.get("encounter")
-    downed = bool(encounter and encounter.get("status") == "downed")
     placeholder = encounter_input_placeholder(encounter)
     action = st.chat_input(placeholder)
     if action and action.strip():
