@@ -1,4 +1,5 @@
 """Deterministic, persisted steps for the Missing Children story thread."""
+import re
 
 QUEST_NAME = "The Missing Children"
 CLUES = (
@@ -17,6 +18,10 @@ def resolve_missing_children_action(action: str, location: str, quests: list[dic
         return None
 
     phrase = " ".join(action.casefold().replace("’", "'").split()).strip(" .!?")
+    # Quest transitions are authoritative: an explicitly declined action must never
+    # be interpreted as consent merely because it contains a matching keyword.
+    if re.search(r"\b(?:don't|do not|never|can't|cannot|won't|will not|shouldn't|should not)\b", phrase):
+        return None
     objectives = quest.setdefault("objectives", [])
     if not isinstance(objectives, list):
         objectives = []
