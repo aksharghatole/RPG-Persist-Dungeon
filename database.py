@@ -7,6 +7,7 @@ from typing import Any
 from models import Character, Item, NPC, Quest
 
 DB_PATH = Path(__file__).parent / "data" / "campaigns.db"
+_UNCHANGED = object()
 
 
 class Database:
@@ -51,7 +52,7 @@ class Database:
             return int(campaign_id)
 
     def save(self, campaign_id: int, character: Character, inventory: list[Item], npcs: list[NPC], quests: list[Quest],
-             location: str, event: str | None = None) -> None:
+             location: str, event: str | None = None, encounter: Any = _UNCHANGED) -> None:
         with self.connect() as db:
             db.execute("UPDATE campaigns SET location = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (location, campaign_id))
             db.execute("UPDATE characters SET data = ? WHERE campaign_id = ?", (json.dumps(character.to_dict()), campaign_id))
@@ -61,6 +62,16 @@ class Database:
                     db.execute(f"INSERT INTO {table}(campaign_id, data) VALUES (?, ?)", (campaign_id, json.dumps(value.__dict__)))
             if event:
                 db.execute("INSERT INTO events(campaign_id, data) VALUES (?, ?)", (campaign_id, json.dumps({"text": event})))
+            # Commit encounter and campaign mechanics in the same SQLite transaction.
+            if encounter is not _UNCHANGED:
+                if encounter is None:
+                    db.execute("DELETE FROM encounters WHERE campaign_id = ?", (campaign_id,))
+                else:
+                    db.execute(
+                        "INSERT INTO encounters(campaign_id, data) VALUES (?, ?) "
+                        "ON CONFLICT(campaign_id) DO UPDATE SET data = excluded.data",
+                        (campaign_id, json.dumps(encounter)),
+                    )
 
     def save_encounter(self, campaign_id: int, encounter: dict[str, Any]) -> None:
         """Persist the one active encounter for a campaign."""
