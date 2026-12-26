@@ -22,6 +22,7 @@ def resolve_encounter_turn(action: str, character: Character, inventory: list[It
                            encounter: dict[str, Any], roller: Callable[[], int] = roll_d20) -> dict[str, Any]:
     status = encounter.get("status")
     recovering = status == "downed"
+    enemy = Enemy(**encounter["enemy"])
     if recovering:
         if not re.search(r"\b(?:use|drink|consume)\b.*\bhealth\s+potion\b", action, re.IGNORECASE):
             return {"events": ["You are downed. Use a Health Potion to recover; other actions cannot be taken."],
@@ -37,7 +38,6 @@ def resolve_encounter_turn(action: str, character: Character, inventory: list[It
             "xp_awarded": 0,
         }
     else:
-        enemy = Enemy(**encounter["enemy"])
         result = resolve_action(action, character, inventory, enemy)
         events = list(result["events"])
 
@@ -61,7 +61,6 @@ def resolve_encounter_turn(action: str, character: Character, inventory: list[It
         events.append("Your approach turns the Ash Wraith aside. The shrine is safe for now.")
         return {"events": events, "encounter": None, "xp_awarded": NONCOMBAT_RESOLUTION_XP}
     if character.hp > 0 and events:
-        enemy = Enemy(**encounter["enemy"])
         defense = 10 + max(0, (character.dexterity - 10) // 2)
         total = roller() + enemy.attack
         if total >= defense:
