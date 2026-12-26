@@ -108,7 +108,8 @@ def persist(event: str | None = None) -> None:
     state = st.session_state.state
     db.save(st.session_state.campaign_id, Character.from_dict(state["character"]),
             [Item(**item) for item in state["inventory"]], [NPC(**npc) for npc in state["npcs"]],
-            [Quest(**quest) for quest in state["quests"]], state["campaign"]["location"], event)
+            [Quest(**quest) for quest in state["quests"]], state["campaign"]["location"], event,
+            encounter=state.get("encounter"))
 
 
 def add_message(role: str, content: str) -> None:
@@ -149,8 +150,8 @@ def command(action: str) -> bool:
                 add_message("system", "There is no immediate threat here. The Ash Wraith can be found at the Wayside Shrine.")
             else:
                 state["encounter"] = encounter
-                db.save_encounter(st.session_state.campaign_id, encounter)
                 add_message("system", "An Ash Wraith rises from the shrine shadow. Attack, attempt an ability check, or flee.")
+                persist("Encounter started")
     elif action == "/recap":
         saved = db.load(st.session_state.campaign_id)
         add_message("system", campaign_recap(saved or {}))
@@ -244,10 +245,6 @@ def chat_screen() -> None:
                     add_message("system", level_event)
                 state["character"] = character.to_dict()
             state["encounter"] = result["encounter"]
-            if state["encounter"]:
-                db.save_encounter(st.session_state.campaign_id, state["encounter"])
-            else:
-                db.clear_encounter(st.session_state.campaign_id)
             persist("Encounter action: " + action)
         elif inspection is not None:
             add_message("system", inspection["location"] + ": " + inspection["description"])
@@ -260,8 +257,8 @@ def chat_screen() -> None:
                 encounter = start_encounter(state["campaign"]["location"])
                 if encounter:
                     state["encounter"] = encounter
-                    db.save_encounter(st.session_state.campaign_id, encounter)
                     add_message("system", "An Ash Wraith rises from the shrine shadow. Attack, attempt an ability check, or flee.")
+                    persist("Encounter started")
                 else:
                     add_message("system", "There is no shrine here to investigate.")
                 st.rerun()
