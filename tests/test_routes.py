@@ -70,3 +70,19 @@ def test_natural_language_route_questions_list_only_reachable_destinations():
     )
     assert resolve_route_inspection("where can I go", "Unmapped Ruins") == "No mapped routes from Unmapped Ruins."
     assert resolve_route_inspection("what should I do?", "Blackthorn Village") is None
+
+def test_compound_travel_request_requires_one_destination():
+    from game_engine import resolve_travel
+
+    cases = (
+        ("go to the inn, then the chapel", ("The Lantern Inn", "The Chapel")),
+        ("go to the gate and the inn", ("The Old Gate", "The Lantern Inn")),
+        ("travel to the chapel or the gate", ("The Chapel", "The Old Gate")),
+    )
+    for action, destinations in cases:
+        result = resolve_travel(action, "Blackthorn Village")
+        assert result["moved"] is False
+        assert result["location"] == "Blackthorn Village"
+        assert result["event"].startswith("Choose one destination:")
+        for destination in destinations:
+            assert destination in result["event"]
