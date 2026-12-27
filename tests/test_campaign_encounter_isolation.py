@@ -41,3 +41,51 @@ def test_encounters_remain_isolated_when_campaigns_are_saved_and_deleted(tmp_pat
     assert surviving["encounter"] == first_encounter
     assert surviving["campaign"]["location"] == "The Wayside Shrine"
     assert surviving["events"][-1]["text"] == "First campaign encounter"
+
+
+def test_deleting_campaign_preserves_other_campaign_collections_and_history(tmp_path):
+    from models import NPC, Quest
+
+    db = Database(tmp_path / "campaigns.db")
+    hero = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    other_hero = starting_character("Bram", "Dwarf", "Ranger", "Outcast")
+    first_id = db.create_campaign(
+        "Keep this campaign", hero, default_inventory("Warrior"),
+        [NPC("Mira", "Innkeeper", "Cautious", "The Lantern Inn")],
+        [Quest("The Missing Children", "Find the children.", "Active")],
+    )
+    second_id = db.create_campaign(
+        "Delete this campaign", other_hero, default_inventory("Ranger"), [], [],
+    )
+    encounter = {
+        "enemy": {"name": "Ash Wraith", "hp": 8, "max_hp": 18},
+        "turn": 3,
+        "status": "active",
+    }
+    db.save(first_id, hero, default_inventory("Warrior"),
+            [NPC("Mira", "Innkeeper", "Cautious", "The Lantern Inn")],
+            [Quest("The Missing Children", "Find the children.", "Active")],
+            "The Lantern Inn", "Mira shared a warning", encounter=encounter)
+    db.add_message(first_id, "assistant", "The inn is warm despite the storm.")
+    db.save(second_id, other_hero, default_inventory("Ranger"), [], [],
+            "The Ashen Road", "A separate journey",
+            encounter={"enemy": {"name": "Road Thief", "hp": 2}, "turn": 1, "status": "active"})
+    db.add_message(second_id, "assistant", "A different campaign message.")
+
+    db.delete(second_id)
+
+    surviving = db.load(first_id)
+    assert surviving["character"]["name"] == "Asha"
+    assert surviving["campaign"]["location"] == "The Lantern Inn"
+    assert surviving["inventory"] == [item.__dict__ for item in default_inventory("Warrior")]
+    assert len(surviving["npcs"]) == 1
+    assert surviving["npcs"][0]["name"] == "Mira"
+    assert surviving["npcs"][0]["location"] == "The Lantern Inn"
+    assert len(surviving["quests"]) == 1
+    assert surviving["quests"][0]["name"] == "The Missing Children"
+    assert surviving["quests"][0]["status"] == "Active"
+    assert surviving["quests"][0]["objectives"] == []
+    assert surviving["messages"] == [{"role": "assistant",
+                                      "content": "The inn is warm despite the storm."}]
+    assert surviving["events"] == [{"text": "Mira shared a warning"}]
+    assert surviving["encounter"] == encounter
