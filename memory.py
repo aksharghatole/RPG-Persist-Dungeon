@@ -8,9 +8,48 @@ def get_recent_messages(messages: list[dict[str, Any]], limit: int | None = None
     return messages[-(limit or int(os.getenv("MAX_RECENT_MESSAGES", "20"))):]
 
 
+def get_encounter_context(state: dict[str, Any]) -> dict[str, Any] | None:
+    """Expose only bounded, authoritative facts about the current encounter."""
+    encounter = state.get("encounter")
+    if not isinstance(encounter, dict):
+        return None
+
+    status = encounter.get("status")
+    if status not in {"active", "downed"}:
+        return None
+
+    enemy = encounter.get("enemy")
+    if not isinstance(enemy, dict):
+        return None
+
+    name = enemy.get("name")
+    hp = enemy.get("hp")
+    max_hp = enemy.get("max_hp")
+    turn = encounter.get("turn")
+    if not isinstance(name, str) or not name.strip():
+        return None
+    if any(isinstance(value, bool) or not isinstance(value, int)
+           for value in (hp, max_hp, turn)):
+        return None
+    if max_hp < 1 or hp < 0 or turn < 1:
+        return None
+
+    return {
+        "status": status,
+        "turn": min(turn, 9999),
+        "enemy": {
+            "name": name.strip()[:80],
+            "hp": min(hp, max_hp),
+            "max_hp": min(max_hp, 9999),
+        },
+    }
+
+
 def get_relevant_memories(state: dict[str, Any]) -> dict[str, Any]:
     return {"location": state.get("campaign", {}).get("location", "Blackthorn Village"),
-            "npcs": state.get("npcs", []), "quests": state.get("quests", []), "events": state.get("events", [])[-12:]}
+            "npcs": state.get("npcs", []), "quests": state.get("quests", []),
+            "events": state.get("events", [])[-12:],
+            "encounter": get_encounter_context(state)}
 
 
 def get_inventory_context(state: dict[str, Any]) -> dict[str, Any]:
