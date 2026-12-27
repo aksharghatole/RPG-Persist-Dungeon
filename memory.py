@@ -15,7 +15,7 @@ def get_encounter_context(state: dict[str, Any]) -> dict[str, Any] | None:
         return None
 
     status = encounter.get("status")
-    if status not in {"active", "downed"}:
+    if not isinstance(status, str) or status not in {"active", "downed"}:
         return None
 
     enemy = encounter.get("enemy")
