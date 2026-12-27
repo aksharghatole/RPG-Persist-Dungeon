@@ -97,7 +97,7 @@ def resolve_travel(action: str, current_location: str) -> dict[str, Any] | None:
         for match in re.finditer(rf"\b{re.escape(alias)}\b", target)
         # A named landmark introduced by "through", "via", or "past" is
         # part of the route description, not a second requested destination.
-        if not re.search(r"\b(?:through|via|past|by)\s+$", target[:match.start()])
+        if not re.search(r"\b(?:through|via|past|by)\s+(?:(?:the|a|an)\s+)?$", target[:match.start()])
     ]
     destinations = {destination for _, destination in matches}
     if len(destinations) > 1:
