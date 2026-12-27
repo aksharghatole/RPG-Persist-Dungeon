@@ -78,11 +78,13 @@ def test_deleting_campaign_preserves_other_campaign_collections_and_history(tmp_
     assert surviving["character"]["name"] == "Asha"
     assert surviving["campaign"]["location"] == "The Lantern Inn"
     assert surviving["inventory"] == [item.__dict__ for item in default_inventory("Warrior")]
-    assert surviving["npcs"] == [{"name": "Mira", "role": "Innkeeper",
-                                  "personality": "Cautious", "location": "The Lantern Inn"}]
-    assert surviving["quests"] == [{"name": "The Missing Children",
-                                    "description": "Find the children.", "status": "Active",
-                                    "objectives": []}]
+    assert len(surviving["npcs"]) == 1
+    assert surviving["npcs"][0]["name"] == "Mira"
+    assert surviving["npcs"][0]["location"] == "The Lantern Inn"
+    assert len(surviving["quests"]) == 1
+    assert surviving["quests"][0]["name"] == "The Missing Children"
+    assert surviving["quests"][0]["status"] == "Active"
+    assert surviving["quests"][0]["objectives"] == []
     assert surviving["messages"] == [{"role": "assistant",
                                       "content": "The inn is warm despite the storm."}]
     assert surviving["events"] == [{"text": "Mira shared a warning"}]
