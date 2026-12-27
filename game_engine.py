@@ -97,7 +97,10 @@ def resolve_travel(action: str, current_location: str) -> dict[str, Any] | None:
         for match in re.finditer(rf"\b{re.escape(alias)}\b", target)
     ]
     destinations = {destination for _, destination in matches}
-    if len(destinations) > 1 and re.search(r"\b(?:or|and)\b", target):
+    if len(destinations) > 1:
+        # Never partially execute a compound journey. The player must choose a
+        # single destination so a phrase like "go to the inn, then the chapel"
+        # cannot silently move only to the first stop.
         return {"location": current_location, "moved": False,
                 "event": "Choose one destination: " + ", ".join(sorted(destinations)) + "."}
     destination = min(matches, key=lambda item: item[0])[1] if matches else None
