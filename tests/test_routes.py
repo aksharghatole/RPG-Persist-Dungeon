@@ -74,14 +74,15 @@ def test_natural_language_route_questions_list_only_reachable_destinations():
 def test_compound_travel_request_requires_one_destination():
     from game_engine import resolve_travel
 
-    for action in (
-        "go to the inn, then the chapel",
-        "go to the gate and the inn",
-        "travel to the chapel or the gate",
-    ):
+    cases = (
+        ("go to the inn, then the chapel", ("The Lantern Inn", "The Chapel")),
+        ("go to the gate and the inn", ("The Old Gate", "The Lantern Inn")),
+        ("travel to the chapel or the gate", ("The Chapel", "The Old Gate")),
+    )
+    for action, destinations in cases:
         result = resolve_travel(action, "Blackthorn Village")
         assert result["moved"] is False
         assert result["location"] == "Blackthorn Village"
         assert result["event"].startswith("Choose one destination:")
-        assert "The Chapel" in result["event"]
-        assert "The Lantern Inn" in result["event"] or "The Old Gate" in result["event"]
+        for destination in destinations:
+            assert destination in result["event"]
