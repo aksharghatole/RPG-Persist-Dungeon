@@ -67,3 +67,19 @@ def test_completed_quest_cannot_be_replayed_or_overwritten():
     snapshot = [dict(quests[0], objectives=list(quests[0]["objectives"]))]
     assert resolve_missing_children_action("organize a village search", "Blackthorn Village", quests) is None
     assert quests == snapshot
+
+
+def test_negated_final_choice_does_not_complete_or_mutate_quest():
+    quests = make_quest()
+    advance_to_final_choice(quests)
+    before = [dict(quests[0], objectives=list(quests[0]["objectives"]))]
+
+    assert resolve_missing_children_action("don't follow the footprints", "The Wayside Shrine", quests) is None
+    assert resolve_missing_children_action("do not organize a village search", "Blackthorn Village", quests) is None
+    assert quests == before
+
+
+def test_negated_early_action_does_not_advance_quest():
+    quests = make_quest()
+    assert resolve_missing_children_action("do not investigate missing children", "Blackthorn Village", quests) is None
+    assert quests[0]["objectives"] == []
