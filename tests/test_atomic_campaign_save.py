@@ -68,3 +68,25 @@ def test_campaign_save_commits_location_mechanics_event_and_encounter_together(t
     assert restored["character"]["hp"] == character.hp
     assert restored["encounter"] == encounter
     assert restored["events"][-1]["text"] == "The Ash Wraith strikes back."
+
+
+def test_campaign_save_can_atomically_clear_a_resolved_encounter(tmp_path):
+    db = Database(tmp_path / "campaigns.db")
+    character = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    campaign_id = db.create_campaign("Asha", character, default_inventory("Warrior"), [], [])
+    active = {
+        "status": "active",
+        "turn": 3,
+        "enemy": {"name": "Ash Wraith", "hp": 4, "max_hp": 18},
+    }
+    db.save(campaign_id, character, default_inventory("Warrior"), [], [],
+            "The Wayside Shrine", encounter=active)
+
+    character.hp -= 2
+    db.save(campaign_id, character, default_inventory("Warrior"), [], [],
+            "The Wayside Shrine", event="The shrine falls silent.", encounter=None)
+
+    restored = db.load(campaign_id)
+    assert restored["encounter"] is None
+    assert restored["character"]["hp"] == character.hp
+    assert restored["events"][-1]["text"] == "The shrine falls silent."
