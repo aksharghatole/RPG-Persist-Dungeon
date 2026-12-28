@@ -8,6 +8,47 @@ from models import Character, Enemy, Item
 NONCOMBAT_RESOLUTION_LABELS = {"Persuad", "Convinc", "Search", "Inspect", "Decipher"}
 NONCOMBAT_RESOLUTION_XP = 50
 TERMINAL_ENCOUNTER_STATUSES = {"escaped", "defeated", "resolved"}
+VALID_ENCOUNTER_STATUSES = TERMINAL_ENCOUNTER_STATUSES | {"active", "downed"}
+
+
+def _validated_enemy(encounter: Any) -> tuple[str, Enemy] | None:
+    """Decode persisted encounter data without trusting stale or malformed saves."""
+    if not isinstance(encounter, dict):
+        return None
+    status = encounter.get("status", "active")
+    turn = encounter.get("turn", 1)
+    raw_enemy = encounter.get("enemy")
+    if status not in VALID_ENCOUNTER_STATUSES:
+        return None
+    if isinstance(turn, bool) or not isinstance(turn, int) or not 1 <= turn <= 1_000_000:
+        return None
+    if not isinstance(raw_enemy, dict):
+        return None
+    name = raw_enemy.get("name")
+    hp, maximum = raw_enemy.get("hp"), raw_enemy.get("max_hp")
+    attack, defense = raw_enemy.get("attack"), raw_enemy.get("defense")
+    damage = raw_enemy.get("damage", "1d6")
+    description = raw_enemy.get("description", "")
+    if not isinstance(name, str) or not name.strip() or len(name) > 120:
+        return None
+    numeric = (hp, maximum, attack, defense)
+    if any(isinstance(value, bool) or not isinstance(value, int) for value in numeric):
+        return None
+    if maximum < 1 or not 0 <= hp <= maximum or not 0 <= attack <= 100 or not 0 <= defense <= 100:
+        return None
+    if not isinstance(damage, str) or not re.fullmatch(r"\\d+d\\d+(?:\\+\\d+)?", damage):
+        return None
+    if not isinstance(description, str) or len(description) > 500:
+        return None
+    return status, Enemy(name, hp, maximum, attack, defense, damage, description)
+
+
+def _invalid_encounter_result(encounter: Any) -> dict[str, Any]:
+    return {
+        "events": ["The saved encounter data is invalid. No turn was consumed; reload or restore a valid campaign save."],
+        "encounter": encounter,
+        "xp_awarded": 0,
+    }
 
 
 def start_encounter(location: str) -> dict[str, Any] | None:
@@ -20,9 +61,11 @@ def start_encounter(location: str) -> dict[str, Any] | None:
 
 def resolve_encounter_turn(action: str, character: Character, inventory: list[Item],
                            encounter: dict[str, Any], roller: Callable[[], int] = roll_d20) -> dict[str, Any]:
-    status = encounter.get("status")
+    validated = _validated_enemy(encounter)
+    if validated is None:
+        return _invalid_encounter_result(encounter)
+    status, enemy = validated
     recovering = status == "downed"
-    enemy = Enemy(**encounter["enemy"])
     if recovering:
         if not re.search(r"\b(?:use|drink|consume)\b.*\bhealth\s+potion\b", action, re.IGNORECASE):
             return {"events": ["You are downed. Use a Health Potion to recover; other actions cannot be taken."],
@@ -82,12 +125,12 @@ def resolve_encounter_turn(action: str, character: Character, inventory: list[It
 
 def encounter_status(encounter: dict[str, Any]) -> str:
     """Return a concise, player-facing summary of the persisted encounter state."""
-    enemy = encounter.get("enemy", {})
-    name = str(enemy.get("name", "Unknown threat"))
-    hp = max(0, int(enemy.get("hp", 0)))
-    maximum = max(1, int(enemy.get("max_hp", 1)))
-    turn = max(1, int(encounter.get("turn", 1)))
-    status = encounter.get("status", "active")
+    validated = _validated_enemy(encounter)
+    if validated is None:
+        return "INVALID · Saved encounter data needs recovery; no turn will be consumed."
+    status, enemy = validated
+    name, hp, maximum = enemy.name, enemy.hp, enemy.max_hp
+    turn = encounter.get("turn", 1)
     if status == "downed":
         return f"DOWNED · {name} remains nearby ({hp}/{maximum} HP) · Turn {turn}. Use a Health Potion to recover."
     return f"{status.upper()} · {name} ({hp}/{maximum} HP) · Turn {turn}."
