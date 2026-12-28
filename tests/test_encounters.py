@@ -180,6 +180,7 @@ def test_downed_character_without_potion_stays_downed_without_consuming_a_turn(m
 
 @pytest.mark.parametrize("mutate", [
     lambda value: value.update(status="teleported"),
+    lambda value: value.update(status=[]),
     lambda value: value.update(turn=True),
     lambda value: value.update(turn=0),
     lambda value: value.update(enemy=None),
@@ -188,6 +189,7 @@ def test_downed_character_without_potion_stays_downed_without_consuming_a_turn(m
     lambda value: value["enemy"].update(max_hp=0),
     lambda value: value["enemy"].update(attack=True),
     lambda value: value["enemy"].update(damage="999d999"),
+    lambda value: value["enemy"].update(damage="999999999d6"),
     lambda value: value["enemy"].update(name="W" * 121),
 ])
 def test_malformed_persisted_encounter_is_rejected_without_consuming_turn(monkeypatch, mutate):
