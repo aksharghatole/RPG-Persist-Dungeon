@@ -39,7 +39,6 @@ def _validated_enemy(encounter: Any) -> tuple[str, Enemy] | None:
     damage_match = re.fullmatch(r"(\d+)d(\d+)(?:\+(\d+))?", damage) if isinstance(damage, str) and len(damage) <= 20 else None
     if damage_match is None or int(damage_match.group(1)) > 20 or int(damage_match.group(2)) > 100 or int(damage_match.group(3) or 0) > 1000:
         return None
-        return None
     if not isinstance(description, str) or len(description) > 500:
         return None
     return status, Enemy(name, hp, maximum, attack, defense, damage, description)
