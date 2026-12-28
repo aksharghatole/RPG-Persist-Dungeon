@@ -175,3 +175,46 @@ def test_downed_character_without_potion_stays_downed_without_consuming_a_turn(m
     assert result["events"] == ["You have no health potion."]
     assert result["encounter"] == original
     assert character.hp == 0
+
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda value: value.update(status="teleported"),
+    lambda value: value.update(status=[]),
+    lambda value: value.update(turn=True),
+    lambda value: value.update(turn=0),
+    lambda value: value.update(enemy=None),
+    lambda value: value["enemy"].update(hp="18"),
+    lambda value: value["enemy"].update(hp=19),
+    lambda value: value["enemy"].update(max_hp=0),
+    lambda value: value["enemy"].update(attack=True),
+    lambda value: value["enemy"].update(damage="999d999"),
+    lambda value: value["enemy"].update(damage="999999999d6"),
+    lambda value: value["enemy"].update(name="W" * 121),
+])
+def test_malformed_persisted_encounter_is_rejected_without_consuming_turn(monkeypatch, mutate):
+    import copy
+
+    character = starting_character("Asha", "Human", "Warrior", "Adventurer")
+    inventory = default_inventory("Warrior")
+    encounter = start_encounter("The Wayside Shrine")
+    mutate(encounter)
+    original = copy.deepcopy(encounter)
+
+    def unexpected_action(*args, **kwargs):
+        raise AssertionError("Invalid saved encounters must not reach mechanics.")
+
+    monkeypatch.setattr("encounters.resolve_action", unexpected_action)
+    result = resolve_encounter_turn("attack", character, inventory, encounter,
+                                    roller=lambda: (_ for _ in ()).throw(AssertionError("No roll expected")))
+
+    assert result["encounter"] == original
+    assert result["xp_awarded"] == 0
+    assert "saved encounter data is invalid" in result["events"][0]
+    assert encounter == original
+
+
+def test_encounter_status_handles_corrupt_persisted_data():
+    from encounters import encounter_status
+
+    assert encounter_status({"status": "active", "turn": "oops", "enemy": {}}).startswith("INVALID ·")
