@@ -18,7 +18,7 @@ def _validated_enemy(encounter: Any) -> tuple[str, Enemy] | None:
     status = encounter.get("status", "active")
     turn = encounter.get("turn", 1)
     raw_enemy = encounter.get("enemy")
-    if status not in VALID_ENCOUNTER_STATUSES:
+    if not isinstance(status, str) or status not in VALID_ENCOUNTER_STATUSES:
         return None
     if isinstance(turn, bool) or not isinstance(turn, int) or not 1 <= turn <= 1_000_000:
         return None
