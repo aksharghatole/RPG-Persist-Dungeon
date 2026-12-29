@@ -4,8 +4,24 @@ import os
 from typing import Any
 
 
+DEFAULT_RECENT_MESSAGE_LIMIT = 20
+MAX_RECENT_MESSAGE_LIMIT = 40
+
+
 def get_recent_messages(messages: list[dict[str, Any]], limit: int | None = None) -> list[dict[str, Any]]:
-    return messages[-(limit or int(os.getenv("MAX_RECENT_MESSAGES", "20"))):]
+    """Return a bounded tail of conversation history, including safe env fallbacks."""
+    if limit is None:
+        try:
+            requested = int(os.getenv("MAX_RECENT_MESSAGES", str(DEFAULT_RECENT_MESSAGE_LIMIT)))
+        except (TypeError, ValueError):
+            requested = DEFAULT_RECENT_MESSAGE_LIMIT
+    elif isinstance(limit, bool) or not isinstance(limit, int):
+        requested = DEFAULT_RECENT_MESSAGE_LIMIT
+    else:
+        requested = limit
+
+    bounded_limit = min(MAX_RECENT_MESSAGE_LIMIT, max(0, requested))
+    return messages[-bounded_limit:] if bounded_limit else []
 
 
 def get_encounter_context(state: dict[str, Any]) -> dict[str, Any] | None:
