@@ -26,7 +26,15 @@ def resolve_missing_children_action(action: str, location: str, quests: list[dic
     if not isinstance(objectives, list):
         objectives = []
         quest["objectives"] = objectives
-    progress = sum(1 for clue in CLUES if clue in objectives)
+
+    # Persisted objectives are untrusted campaign data. Only a contiguous prefix of
+    # the authored clue chain counts as progress; a later clue must not unlock an
+    # earlier transition or let a malformed save jump directly to the final choice.
+    progress = 0
+    while progress < len(CLUES) and CLUES[progress] in objectives:
+        progress += 1
+    if any(clue in objectives for clue in CLUES[progress + 1:]):
+        return "The saved quest clues are out of order. No progress was changed; restore an earlier valid campaign save."
 
     if progress == 0 and any(term in phrase for term in (
         "investigate missing children", "look for missing children", "find the missing children"
