@@ -83,3 +83,34 @@ def test_negated_early_action_does_not_advance_quest():
     quests = make_quest()
     assert resolve_missing_children_action("do not investigate missing children", "Blackthorn Village", quests) is None
     assert quests[0]["objectives"] == []
+
+
+def test_out_of_order_saved_clue_cannot_unlock_later_quest_steps():
+    quests = make_quest()
+    quests[0]["objectives"] = [CLUES[2]]
+    before = [dict(quests[0], objectives=list(quests[0]["objectives"]))]
+
+    result = resolve_missing_children_action("investigate missing children", "Blackthorn Village", quests)
+
+    assert "out of order" in result
+    assert quests == before
+
+
+def test_out_of_order_saved_clues_cannot_complete_quest_from_final_choice():
+    quests = make_quest()
+    quests[0]["objectives"] = [CLUES[0], CLUES[2]]
+    before = [dict(quests[0], objectives=list(quests[0]["objectives"]))]
+
+    result = resolve_missing_children_action("follow the footprints", "The Wayside Shrine", quests)
+
+    assert "out of order" in result
+    assert quests == before
+
+
+def test_unknown_saved_objectives_do_not_count_as_authored_clues():
+    quests = make_quest()
+    quests[0]["objectives"] = ["An unrelated journal note."]
+    result = resolve_missing_children_action("investigate missing children", "Blackthorn Village", quests)
+
+    assert "Mira at the Lantern Inn" in result
+    assert quests[0]["objectives"] == ["An unrelated journal note.", CLUES[0]]
