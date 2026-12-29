@@ -96,11 +96,11 @@ def update_memory(state: dict[str, Any], text: str) -> None:
 
 
 def campaign_recap(state: dict[str, Any]) -> str:
-    """Summarize persisted, player-visible information without using a narrator."""
+    """Summarize persisted facts and turn the latest quest checkpoint into a safe next step."""
     location = state.get("campaign", {}).get("location")
     lines = ["Campaign journal", f"Current location: {location or 'Not recorded'}"]
     quests = [quest for quest in state.get("quests", [])
-              if quest.get("status") in ("Active", "Mystery", "Completed")]
+              if isinstance(quest, dict) and quest.get("status") in ("Active", "Mystery", "Completed")]
     people = [npc for npc in state.get("npcs", [])
               if isinstance(npc, dict) and isinstance(npc.get("name"), str) and npc["name"].strip()]
     lines.append("Known people:")
@@ -116,11 +116,36 @@ def campaign_recap(state: dict[str, Any]) -> str:
     lines.extend(f"- {quest.get('name', 'Unnamed')[:100]} ({quest['status']})" for quest in quests[:8])
     if not quests:
         lines.append("- No known quests.")
+    for quest in quests[:8]:
+        objectives = quest.get("objectives", [])
+        if isinstance(objectives, list):
+            recorded = [item.strip()[:180] for item in objectives
+                        if isinstance(item, str) and item.strip()]
+            if recorded:
+                lines.append(f"Latest progress for {str(quest.get('name', 'Unnamed'))[:80]}: {recorded[-1]}")
     events = [event["text"] for event in state.get("events", [])
-              if isinstance(event.get("text"), str) and event["text"].strip()]
+              if isinstance(event, dict) and isinstance(event.get("text"), str) and event["text"].strip()]
     lines.append("Recent logged actions:")
     lines.extend(f"- {event[:180]}" for event in events[-5:])
     if not events:
         lines.append("- No actions recorded yet.")
-    lines.append("Next actions: /look to inspect your surroundings; /routes to check mapped travel.")
+    active_quest = next((quest for quest in quests
+                         if quest.get("status") in ("Active", "Mystery")), None)
+    if active_quest:
+        name = str(active_quest.get("name", "your active quest"))[:100]
+        objectives = active_quest.get("objectives", [])
+        has_checkpoint = isinstance(objectives, list) and any(
+            isinstance(item, str) and item.strip() for item in objectives
+        )
+        if has_checkpoint:
+            lines.append(
+                f"Next action: Continue {name} from its latest recorded progress; "
+                "use /quests to review objectives and /routes to choose a destination."
+            )
+        else:
+            lines.append(
+                f"Next action: Begin {name}; use /quests to review its objective and /routes to explore."
+            )
+    else:
+        lines.append("Next actions: /look to inspect your surroundings; /routes to check mapped travel.")
     return "\n".join(lines)
