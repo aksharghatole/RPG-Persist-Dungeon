@@ -62,9 +62,15 @@ def get_encounter_context(state: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def get_relevant_memories(state: dict[str, Any]) -> dict[str, Any]:
-    return {"location": state.get("campaign", {}).get("location", "Blackthorn Village"),
+    campaign = state.get("campaign")
+    if not isinstance(campaign, dict):
+        campaign = {}
+    events = state.get("events")
+    if not isinstance(events, list):
+        events = []
+    return {"location": campaign.get("location", "Blackthorn Village"),
             "npcs": state.get("npcs", []), "quests": state.get("quests", []),
-            "events": state.get("events", [])[-12:],
+            "events": events[-12:],
             "encounter": get_encounter_context(state)}
 
 
@@ -118,12 +124,19 @@ def _quest_display_name(quest: dict[str, Any]) -> str:
 
 def campaign_recap(state: dict[str, Any]) -> str:
     """Summarize persisted facts and turn the latest quest checkpoint into a safe next step."""
-    location = state.get("campaign", {}).get("location")
+    campaign = state.get("campaign")
+    if not isinstance(campaign, dict):
+        campaign = {}
+    location = campaign.get("location")
     lines = ["Campaign journal", f"Current location: {location or 'Not recorded'}"]
-    quests = [quest for quest in state.get("quests", [])
-              if isinstance(quest, dict) and quest.get("status") in ("Active", "Mystery", "Completed")]
-    people = [npc for npc in state.get("npcs", [])
-              if isinstance(npc, dict) and isinstance(npc.get("name"), str) and npc["name"].strip()]
+    raw_quests = state.get("quests")
+    quests = [quest for quest in raw_quests
+              if isinstance(quest, dict) and quest.get("status") in ("Active", "Mystery", "Completed")] \
+        if isinstance(raw_quests, list) else []
+    raw_npcs = state.get("npcs")
+    people = [npc for npc in raw_npcs
+              if isinstance(npc, dict) and isinstance(npc.get("name"), str) and npc["name"].strip()] \
+        if isinstance(raw_npcs, list) else []
     lines.append("Known people:")
     lines.extend(
         f"- {npc['name'].strip()[:80]}"
@@ -144,8 +157,10 @@ def campaign_recap(state: dict[str, Any]) -> str:
                         if isinstance(item, str) and item.strip()]
             if recorded:
                 lines.append(f"Latest progress for {_quest_display_name(quest)[:80]}: {recorded[-1]}")
-    events = [event["text"] for event in state.get("events", [])
-              if isinstance(event, dict) and isinstance(event.get("text"), str) and event["text"].strip()]
+    raw_events = state.get("events")
+    events = [event["text"] for event in raw_events
+              if isinstance(event, dict) and isinstance(event.get("text"), str) and event["text"].strip()] \
+        if isinstance(raw_events, list) else []
     lines.append("Recent logged actions:")
     lines.extend(f"- {event[:180]}" for event in events[-5:])
     if not events:
