@@ -95,6 +95,12 @@ def update_memory(state: dict[str, Any], text: str) -> None:
     add_memory(state, text)
 
 
+def _quest_display_name(quest: dict[str, Any]) -> str:
+    """Return a bounded, human-readable name for partially migrated quest records."""
+    name = quest.get("name")
+    return name.strip()[:100] if isinstance(name, str) and name.strip() else "Unnamed quest"
+
+
 def campaign_recap(state: dict[str, Any]) -> str:
     """Summarize persisted facts and turn the latest quest checkpoint into a safe next step."""
     location = state.get("campaign", {}).get("location")
@@ -113,7 +119,7 @@ def campaign_recap(state: dict[str, Any]) -> str:
     if not people:
         lines.append("- No known people recorded.")
     lines.append("Known quests:")
-    lines.extend(f"- {quest.get('name', 'Unnamed')[:100]} ({quest['status']})" for quest in quests[:8])
+    lines.extend(f"- {_quest_display_name(quest)} ({quest['status']})" for quest in quests[:8])
     if not quests:
         lines.append("- No known quests.")
     for quest in quests[:8]:
@@ -122,7 +128,7 @@ def campaign_recap(state: dict[str, Any]) -> str:
             recorded = [item.strip()[:180] for item in objectives
                         if isinstance(item, str) and item.strip()]
             if recorded:
-                lines.append(f"Latest progress for {str(quest.get('name', 'Unnamed'))[:80]}: {recorded[-1]}")
+                lines.append(f"Latest progress for {_quest_display_name(quest)[:80]}: {recorded[-1]}")
     events = [event["text"] for event in state.get("events", [])
               if isinstance(event, dict) and isinstance(event.get("text"), str) and event["text"].strip()]
     lines.append("Recent logged actions:")
@@ -132,7 +138,7 @@ def campaign_recap(state: dict[str, Any]) -> str:
     active_quest = next((quest for quest in quests
                          if quest.get("status") in ("Active", "Mystery")), None)
     if active_quest:
-        name = str(active_quest.get("name", "your active quest"))[:100]
+        name = _quest_display_name(active_quest)
         objectives = active_quest.get("objectives", [])
         has_checkpoint = isinstance(objectives, list) and any(
             isinstance(item, str) and item.strip() for item in objectives
