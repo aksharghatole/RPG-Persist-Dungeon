@@ -102,3 +102,33 @@ def test_recap_handles_legacy_quests_with_missing_or_non_text_names():
     assert "Latest progress for Unnamed quest: Found the cellar key." in recap
     assert "Next action: Continue Unnamed quest" in recap
     assert "42" not in recap
+
+
+def test_recap_recovers_from_malformed_legacy_collection_containers():
+    state = {
+        "campaign": "old string campaign",
+        "quests": {"name": "Lost quest", "status": "Active"},
+        "npcs": "not-a-list",
+        "events": {"text": "not-an-event-list"},
+    }
+
+    recap = campaign_recap(state)
+
+    assert "Current location: Not recorded" in recap
+    assert "No known people recorded." in recap
+    assert "No known quests." in recap
+    assert "No actions recorded yet." in recap
+    assert "Lost quest" not in recap
+
+
+def test_ai_context_uses_safe_defaults_for_malformed_campaign_and_events():
+    import json
+    from memory import build_ai_context
+
+    context = json.loads(build_ai_context({
+        "campaign": ["unexpected"],
+        "events": "legacy event text",
+    }, "look"))
+
+    assert context["world"]["location"] == "Blackthorn Village"
+    assert context["world"]["events"] == []
