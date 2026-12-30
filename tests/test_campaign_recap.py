@@ -87,3 +87,18 @@ def test_completed_quests_do_not_offer_a_fabricated_follow_up():
     assert "Latest progress for The Missing Children: Resolution: children found safe." in recap
     assert "Next actions: /look" in recap
     assert "Next action: Continue" not in recap
+
+
+def test_recap_handles_legacy_quests_with_missing_or_non_text_names():
+    recap = campaign_recap({
+        "quests": [
+            {"name": None, "status": "Active", "objectives": ["Found the cellar key."]},
+            {"name": 42, "status": "Mystery", "objectives": ["A witness mentioned the river."]},
+            {"name": "   ", "status": "Completed"},
+        ],
+    })
+
+    assert recap.count("- Unnamed quest (") == 3
+    assert "Latest progress for Unnamed quest: Found the cellar key." in recap
+    assert "Next action: Continue Unnamed quest" in recap
+    assert "42" not in recap
