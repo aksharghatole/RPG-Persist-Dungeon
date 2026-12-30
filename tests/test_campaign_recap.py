@@ -15,6 +15,7 @@ def test_recap_excludes_unknown_quests_and_bounds_history():
     assert "The Lantern Inn" in recap
     assert "Known job" in recap and "Secret door" not in recap
     assert "Action 4:" not in recap and "Action 5:" in recap and "Action 9:" in recap
+    assert "Next action: Begin Known job" in recap
     assert len(recap) < 1300
     assert "Not recorded" in campaign_recap({})
     assert "No actions recorded yet" in campaign_recap({})
@@ -56,3 +57,33 @@ def test_recap_lists_only_bounded_persisted_npc_facts():
 def test_recap_handles_missing_or_malformed_npc_records():
     recap = campaign_recap({"npcs": [None, {"role": "Unknown"}, {"name": "  "}]})
     assert "No known people recorded." in recap
+
+
+def test_recap_shows_latest_persisted_quest_checkpoint_and_next_step():
+    state = {
+        "campaign": {"location": "The Chapel"},
+        "quests": [{
+            "name": "The Missing Children",
+            "status": "Active",
+            "objectives": ["The first clue was found.", "x" * 300],
+        }],
+    }
+
+    recap = campaign_recap(state)
+
+    assert "Latest progress for The Missing Children: " + "x" * 180 in recap
+    assert "Next action: Continue The Missing Children from its latest recorded progress" in recap
+    assert "/quests to review objectives" in recap
+    assert "/routes to choose a destination" in recap
+    assert len(recap) < 1300
+
+
+def test_completed_quests_do_not_offer_a_fabricated_follow_up():
+    recap = campaign_recap({
+        "quests": [{"name": "The Missing Children", "status": "Completed",
+                    "objectives": ["Resolution: children found safe."]}],
+    })
+
+    assert "Latest progress for The Missing Children: Resolution: children found safe." in recap
+    assert "Next actions: /look" in recap
+    assert "Next action: Continue" not in recap
