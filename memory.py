@@ -69,13 +69,28 @@ def get_relevant_memories(state: dict[str, Any]) -> dict[str, Any]:
 
 
 def get_inventory_context(state: dict[str, Any]) -> dict[str, Any]:
-    """Expose only held items, with an explicit indication of omitted entries."""
-    held = [item for item in state.get("inventory", []) if item.get("quantity", 0) > 0]
+    """Expose held items safely, with an explicit indication of omitted entries."""
+    inventory = state.get("inventory", [])
+    if not isinstance(inventory, list):
+        inventory = []
+
+    held = []
+    for item in inventory:
+        if not isinstance(item, dict):
+            continue
+        quantity = item.get("quantity", 0)
+        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
+            continue
+        name = item.get("name", "")
+        item_type = item.get("item_type", "misc")
+        held.append({
+            "name": name[:120] if isinstance(name, str) else "",
+            "quantity": quantity,
+            "item_type": item_type[:40] if isinstance(item_type, str) else "misc",
+        })
+
     return {
-        "items": [{"name": item.get("name", "")[:120],
-                   "quantity": item["quantity"],
-                   "item_type": item.get("item_type", "misc")[:40]}
-                  for item in held[:40]],
+        "items": held[:40],
         "omitted_items": max(0, len(held) - 40),
     }
 
