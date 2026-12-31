@@ -136,3 +136,16 @@ def test_malformed_legacy_quest_entries_without_target_quest_are_ignored():
         "investigate missing children", "Blackthorn Village", quests
     ) is None
     assert quests == [None, "legacy quest entry", 17]
+
+
+def test_non_list_saved_objectives_are_recovered_before_quest_progress():
+    quest = make_quest()[0]
+    quest["objectives"] = {"legacy": "malformed objective payload"}
+    quests = [quest]
+
+    result = resolve_missing_children_action(
+        "investigate missing children", "Blackthorn Village", quests
+    )
+
+    assert "Mira at the Lantern Inn" in result
+    assert quest["objectives"] == [CLUES[0]]
