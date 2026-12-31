@@ -132,3 +132,31 @@ def test_ai_context_uses_safe_defaults_for_malformed_campaign_and_events():
 
     assert context["world"]["location"] == "Blackthorn Village"
     assert context["world"]["events"] == []
+
+
+def test_ai_context_uses_empty_fallbacks_for_malformed_npc_and_quest_containers():
+    import json
+    from memory import build_ai_context
+
+    context = json.loads(build_ai_context({
+        "npcs": {"name": "not-a-list"},
+        "quests": "not-a-list",
+    }, "look"))
+
+    assert context["world"]["npcs"] == []
+    assert context["world"]["quests"] == []
+
+
+def test_ai_context_preserves_valid_npc_and_quest_lists():
+    import json
+    from memory import build_ai_context
+
+    npc = {"name": "Mira", "role": "Guide"}
+    quest = {"name": "Find the bell", "status": "Active"}
+    context = json.loads(build_ai_context({
+        "npcs": [npc],
+        "quests": [quest],
+    }, "look"))
+
+    assert context["world"]["npcs"] == [npc]
+    assert context["world"]["quests"] == [quest]

@@ -65,11 +65,17 @@ def get_relevant_memories(state: dict[str, Any]) -> dict[str, Any]:
     campaign = state.get("campaign")
     if not isinstance(campaign, dict):
         campaign = {}
+    npcs = state.get("npcs")
+    if not isinstance(npcs, list):
+        npcs = []
+    quests = state.get("quests")
+    if not isinstance(quests, list):
+        quests = []
     events = state.get("events")
     if not isinstance(events, list):
         events = []
     return {"location": campaign.get("location", "Blackthorn Village"),
-            "npcs": state.get("npcs", []), "quests": state.get("quests", []),
+            "npcs": npcs, "quests": quests,
             "events": events[-12:],
             "encounter": get_encounter_context(state)}
 
