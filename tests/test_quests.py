@@ -114,3 +114,25 @@ def test_unknown_saved_objectives_do_not_count_as_authored_clues():
 
     assert "Mira at the Lantern Inn" in result
     assert quests[0]["objectives"] == ["An unrelated journal note.", CLUES[0]]
+
+
+def test_malformed_legacy_quest_entries_do_not_block_valid_quest_progress():
+    valid_quest = make_quest()[0]
+    quests = [None, "legacy quest entry", 17, valid_quest]
+
+    result = resolve_missing_children_action(
+        "investigate missing children", "Blackthorn Village", quests
+    )
+
+    assert "Mira at the Lantern Inn" in result
+    assert valid_quest["objectives"] == [CLUES[0]]
+    assert quests[:3] == [None, "legacy quest entry", 17]
+
+
+def test_malformed_legacy_quest_entries_without_target_quest_are_ignored():
+    quests = [None, "legacy quest entry", 17]
+
+    assert resolve_missing_children_action(
+        "investigate missing children", "Blackthorn Village", quests
+    ) is None
+    assert quests == [None, "legacy quest entry", 17]
