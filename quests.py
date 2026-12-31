@@ -11,7 +11,12 @@ CLUES = (
 
 def resolve_missing_children_action(action: str, location: str, quests: list[dict]) -> str | None:
     """Apply one authored quest transition; return None when the action is unrelated."""
-    quest = next((item for item in quests if item.get("name") == QUEST_NAME), None)
+    # Older saves may contain non-dictionary entries in the quest list. Ignore
+    # those entries rather than allowing one malformed record to block every quest.
+    quest = next(
+        (item for item in quests if isinstance(item, dict) and item.get("name") == QUEST_NAME),
+        None,
+    )
     if quest is None:
         return None
     if quest.get("status") == "Completed":
