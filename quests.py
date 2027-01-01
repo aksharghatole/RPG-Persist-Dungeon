@@ -29,9 +29,13 @@ def resolve_missing_children_action(action: str, location: str, quests: list[dic
         return None
 
     phrase = " ".join(action.casefold().replace("’", "'").split()).strip(" .!?")
-    # Quest transitions are authoritative: an explicitly declined action must never
-    # be interpreted as consent merely because it contains a matching keyword.
-    if re.search(r"\b(?:don't|do not|never|can't|cannot|won't|will not|shouldn't|should not)\b", phrase):
+    # Quest transitions are authoritative: explicit refusals must never be
+    # interpreted as consent merely because they contain a matching keyword.
+    if re.search(
+        r"\b(?:don't|do not|never|can't|cannot|won't|will not|shouldn't|should not|"
+        r"refuse(?: to)?|decline(?: to)?|choose not to|not willing to|would rather not)\b",
+        phrase,
+    ):
         return None
     objectives = quest.setdefault("objectives", [])
     if not isinstance(objectives, list):
