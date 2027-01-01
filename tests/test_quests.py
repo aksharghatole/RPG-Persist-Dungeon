@@ -151,7 +151,6 @@ def test_non_list_saved_objectives_are_recovered_before_quest_progress():
     assert quest["objectives"] == [CLUES[0]]
 
 
-
 def test_malformed_action_or_quest_container_is_ignored_without_mutation():
     for action in (None, 17, {"action": "investigate missing children"}, ["investigate missing children"]):
         quests = make_quest()
@@ -164,3 +163,30 @@ def test_malformed_action_or_quest_container_is_ignored_without_mutation():
         assert resolve_missing_children_action(
             "investigate missing children", "Blackthorn Village", quests
         ) is None
+
+
+def test_explicit_refusal_language_never_advances_or_completes_quest():
+    early_refusals = (
+        "I refuse to investigate missing children",
+        "I decline to investigate missing children",
+        "I choose not to investigate missing children",
+        "I am not willing to investigate missing children",
+    )
+    for action in early_refusals:
+        quests = make_quest()
+        before = [dict(quests[0], objectives=list(quests[0]["objectives"]))]
+        assert resolve_missing_children_action(action, "Blackthorn Village", quests) is None
+        assert quests == before
+
+    final_refusals = (
+        "I refuse to follow the footprints",
+        "I decline to organize a village search",
+        "I choose not to follow the tracks",
+        "I would rather not search for the children",
+    )
+    for action in final_refusals:
+        quests = make_quest()
+        advance_to_final_choice(quests)
+        before = [dict(quests[0], objectives=list(quests[0]["objectives"]))]
+        assert resolve_missing_children_action(action, "The Wayside Shrine", quests) is None
+        assert quests == before
