@@ -149,3 +149,18 @@ def test_non_list_saved_objectives_are_recovered_before_quest_progress():
 
     assert "Mira at the Lantern Inn" in result
     assert quest["objectives"] == [CLUES[0]]
+
+
+
+def test_malformed_action_or_quest_container_is_ignored_without_mutation():
+    for action in (None, 17, {"action": "investigate missing children"}, ["investigate missing children"]):
+        quests = make_quest()
+        before = [dict(quests[0], objectives=list(quests[0]["objectives"]))]
+
+        assert resolve_missing_children_action(action, "Blackthorn Village", quests) is None
+        assert quests == before
+
+    for quests in (None, {"name": "The Missing Children"}, "malformed quest collection"):
+        assert resolve_missing_children_action(
+            "investigate missing children", "Blackthorn Village", quests
+        ) is None
