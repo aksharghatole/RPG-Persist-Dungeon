@@ -11,6 +11,12 @@ CLUES = (
 
 def resolve_missing_children_action(action: str, location: str, quests: list[dict]) -> str | None:
     """Apply one authored quest transition; return None when the action is unrelated."""
+    # Ignore malformed caller payloads rather than letting an invalid action or
+    # quest container crash the game loop. Persisted entries inside a valid list
+    # are handled individually below for backward-compatible save recovery.
+    if not isinstance(action, str) or not isinstance(quests, list):
+        return None
+
     # Older saves may contain non-dictionary entries in the quest list. Ignore
     # those entries rather than allowing one malformed record to block every quest.
     quest = next(
