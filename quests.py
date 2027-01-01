@@ -32,8 +32,11 @@ def resolve_missing_children_action(action: str, location: str, quests: list[dic
     # Quest transitions are authoritative: explicit refusals must never be
     # interpreted as consent merely because they contain a matching keyword.
     if re.search(
-        r"\b(?:don't|do not|never|can't|cannot|won't|will not|shouldn't|should not|"
-        r"refuse(?: to)?|decline(?: to)?|choose not to|not willing to|would rather not)\b",
+        r"\\b(?:don't|do not|never|can't|cannot|won't|will not|shouldn't|should not|"
+        r"refuse(?: to)?|decline(?: to)?|choose not to|not willing to|would rather not|"
+        r"not going to|unwilling to|prefer not to|would prefer not to|"
+        r"don't intend to|do not intend to|don't plan to|do not plan to|"
+        r"have no intention of|ain't going to)\\b",
         phrase,
     ):
         return None
