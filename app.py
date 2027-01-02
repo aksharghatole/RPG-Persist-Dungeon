@@ -12,7 +12,7 @@ from game_engine import award_xp, available_routes, describe_location, default_i
 from models import Character, Item, NPC, Quest
 from quests import resolve_missing_children_action
 from utils.helpers import hp_bar
-from ui_helpers import encounter_input_placeholder
+from ui_helpers import encounter_input_placeholder, event_markup
 
 load_dotenv()
 st.set_page_config(page_title="AI Dungeon Master", page_icon="⚔", layout="wide", initial_sidebar_state="expanded")
@@ -221,7 +221,7 @@ def chat_screen() -> None:
     for message in state["messages"]:
         role = "assistant" if message["role"] == "assistant" else "user"
         if message["role"] == "system":
-            st.markdown(f'<div class="event">GAME EVENT<br>{message["content"]}</div>', unsafe_allow_html=True)
+            st.markdown(event_markup(message["content"]), unsafe_allow_html=True)
         else:
             with st.chat_message(role):
                 st.markdown(message["content"])
