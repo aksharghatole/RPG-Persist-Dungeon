@@ -171,6 +171,13 @@ def test_explicit_refusal_language_never_advances_or_completes_quest():
         "I decline to investigate missing children",
         "I choose not to investigate missing children",
         "I am not willing to investigate missing children",
+        "I'm not going to investigate missing children",
+        "I'm unwilling to investigate missing children",
+        "I prefer not to investigate missing children",
+        "I do not intend to investigate missing children",
+        "I don't plan to investigate missing children",
+        "I have no intention of investigating missing children",
+        "I ain't going to investigate missing children",
     )
     for action in early_refusals:
         quests = make_quest()
@@ -183,6 +190,11 @@ def test_explicit_refusal_language_never_advances_or_completes_quest():
         "I decline to organize a village search",
         "I choose not to follow the tracks",
         "I would rather not search for the children",
+        "I'm not going to follow the footprints",
+        "I'm unwilling to organize a village search",
+        "I prefer not to search for the children",
+        "I do not intend to follow the tracks",
+        "I don't plan to organize a village search",
     )
     for action in final_refusals:
         quests = make_quest()
